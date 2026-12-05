@@ -20,12 +20,23 @@ class LoginRequest extends FormRequest
         return true;
     }
 
-    /** Emails are saved in lower case. */
+    /**
+     * Members log in with their username (client 2026-12-05); accounts from before that have no username and use their email.
+     * The admin form sends `email`. Both are saved in lower case.
+     */
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('email'))) {
-            $this->merge(['email' => Str::lower(trim($this->input('email')))]);
+        $login = $this->input('login', $this->input('email'));
+
+        if (is_string($login)) {
+            $this->merge(['login' => Str::lower(trim($login))]);
         }
+    }
+
+    /** The form field that shows the error. */
+    private function field(): string
+    {
+        return $this->has('email') ? 'email' : 'login';
     }
 
     /**
@@ -36,7 +47,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
@@ -50,11 +61,14 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $login = (string) $this->input('login');
+        $column = str_contains($login, '@') ? 'email' : 'username';
+
+        if (! Auth::attempt([$column => $login, 'password' => (string) $this->input('password')], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                $this->field() => trans('auth.failed'),
             ]);
         }
 
@@ -63,7 +77,7 @@ class LoginRequest extends FormRequest
             Auth::guard('web')->logout();
 
             throw ValidationException::withMessages([
-                'email' => __('This account has been deactivated. Please contact the administrator.'),
+                $this->field() => __('This account has been deactivated. Please contact the administrator.'),
             ]);
         }
 
@@ -86,7 +100,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
+            $this->field() => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -98,6 +112,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('login')).'|'.$this->ip());
     }
 }

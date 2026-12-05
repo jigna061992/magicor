@@ -263,7 +263,7 @@ class DirectReferralIncentiveTest extends TestCase
         $entry = DemoLedgerEntry::where('category', 'direct_referral_incentive')->latest('id')->firstOrFail();
         $this->assertSame(['Direct Referral Incentive - Tier 2 (2026-12-03)', '6.00', 'Club Fund'], [$entry->description, $entry->amount, $entry->senderLabel()]);
         $summary = app(DemoWalletService::class)->summary($member);
-        $this->assertEquals([7.65, 9, 0, 0], [$summary['balance'], $summary['referral'], $summary['other'], $summary['circle']]);   // 9 less 5% and 10%
+        $this->assertEquals([9, 9, 0, 0], [$summary['balance'], $summary['referral'], $summary['other'], $summary['circle']]);
         $this->assertTrue(app(FundFlowService::class)->platformSummary()['balanced']);
         $this->assertSame(['9.00', '6.00'], [app(ClubFundService::class)->overview()['rows']['referral']['paid'], app(ClubFundService::class)->overview()['rows']['referral']['kept']]);
     }
@@ -359,7 +359,7 @@ class DirectReferralIncentiveTest extends TestCase
         $this->actingAs($member)->get('/referral-incentive')->assertOk()
             ->assertSee('3 / 5')->assertSee('Qualified')->assertSee('Locked')->assertSee('03 Dec 2026')->assertSee('+10.00')->assertSee('Not guaranteed');
         $this->get('/wallet')->assertOk()->assertSee('10.00');
-        $this->get('/dashboard')->assertOk()->assertSee('from the Club Fund');
+        $this->get('/dashboard')->assertOk()->assertSee('Referral Income');
         foreach (['', '/1', '/report', '/settings'] as $page) {
             $this->get('/admin/referral-incentive'.$page)->assertForbidden();
         }

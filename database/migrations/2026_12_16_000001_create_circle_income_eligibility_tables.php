@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Circle income needs one activated direct referral (client 2026-12-05). Until then the income waits here.
+ * Circle N income needs N activated direct referrals (client 2026-12-05). Until then the income waits here.
  * Additive only: no existing table or column changes. SIMULATION ONLY.
  */
 return new class extends Migration
@@ -17,7 +17,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->foreignId('circle_id')->constrained()->restrictOnDelete();
-            $table->foreignId('direct_referral_user_id')->constrained('users')->restrictOnDelete();
+            $table->unsignedTinyInteger('directs_required');   // = the circle level
+            $table->foreignId('direct_referral_user_id')->constrained('users')->restrictOnDelete();   // the direct that completed the number
             $table->timestamp('qualified_at');
             $table->timestamps();
 

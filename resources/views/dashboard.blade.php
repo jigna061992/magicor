@@ -1,4 +1,8 @@
-{{-- Content after the client's phone picture of 2026-12-05 (wallet, referral link, income overview, Magic Table progress, quick actions, recent transactions), in the castle theme. Same page on phones and desktop. --}}
+{{--
+    Order of the client's phone picture (2026-12-05, second version): welcome with "Dream Big", referral link, My Wallet,
+    income overview, circle progress, Magic Table progress; then Activation Fund, Club Fund and quick actions.
+    One card below the other on phones. Circle Eligibility has its own page (circle-eligibility.blade.php).
+--}}
 @php
 $started = $circles->whereNotNull('current');
 $top = $started->last();   // the highest circle the member has reached
@@ -25,7 +29,7 @@ $incomes = [
 <x-app-layout>
     <x-slot name="title">{{ __('Dashboard') }}</x-slot>
 
-    <x-castle-hero :user="$user" :subtitle="__('Your circles, Magic Tables and demo income at a glance.')" />
+    <x-member-welcome :user="$user" class="mb-5" />
 
     @if ($readOnly)
         <x-admin-member-bar class="mb-5 md:mb-7" :member="$user" />
@@ -34,12 +38,54 @@ $incomes = [
     @endif
 
     <div class="relative space-y-5">
-        <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <div class="flex min-w-0 flex-col gap-5">
-                <x-wallet-card class="flex-1" :balance="$wallet['balance']" />
-                @if ($referralLink) <x-referral-card :link="$referralLink" :code="$user->referral_code" :directs="$directCount" :sponsor="$user->sponsor?->name" /> @endif
+        <div class="grid gap-5 xl:grid-cols-2">
+            @if ($referralLink) <x-referral-card :link="$referralLink" :code="$user->referral_code" :directs="$directCount" :sponsor="$user->sponsor?->name" /> @endif
+        {{-- My Wallet: balance and what can be withdrawn. A withdrawal sends 5% to the Company Account, 10% to the Activation Fund, 85% to the member --}}
+            <x-dash-card icon="wallet" :title="__('My Wallet')">
+            <x-slot name="note"><a href="{{ $links['wallet'] }}" class="chart-select">{{ __('View All') }} &rsaquo;</a></x-slot>
+            <div class="grid grid-cols-2 divide-x divide-white/15 rounded-xl bg-black/25">
+                <div class="flex items-center gap-3 p-3 sm:p-4">
+                    <x-glow-icon name="coins" tone="green" class="h-10 w-10 max-sm:hidden" />
+                    <div class="min-w-0">
+                        <p class="text-xs text-mist-200 sm:text-sm">{{ __('USDT balance') }}</p>
+                        <p class="text-xl font-bold tabular-nums text-white sm:text-2xl">{{ number_format($wallet['balance'], 2) }}</p>
+                        <p class="text-[11px] font-semibold text-gold-200">{{ $usdt }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 p-3 sm:p-4">
+                    <x-glow-icon name="coins" class="h-10 w-10 max-sm:hidden" />
+                    <div class="min-w-0">
+                        <p class="text-xs text-mist-200 sm:text-sm">{{ __('Withdrawable') }}</p>
+                        <p class="text-xl font-bold tabular-nums text-white sm:text-2xl">{{ number_format($wallet['available'], 2) }}</p>
+                        <p class="text-[11px] font-semibold text-gold-200">{{ $usdt }}</p>
+                    </div>
+                </div>
             </div>
+            <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                @foreach ([[__('Total income'), $wallet['received']], [__('Withdrawn'), $wallet['withdrawn']], [__('Deducted (5% + 10%)'), $wallet['company_fee'] + $wallet['activation_share']]] as [$term, $value])
+                    <div class="rounded-lg bg-black/20 px-2.5 py-2"><dt class="text-mist-200">{{ $term }}</dt><dd class="mt-0.5 text-sm font-bold tabular-nums text-white">{{ number_format($value, 2) }}</dd></div>
+                @endforeach
+            </dl>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-gold-200">{{ __('On withdrawal: 5% Company Account, 10% your Activation Fund, 85% yours. NOT REAL USDT.') }}</p>
+                @unless ($readOnly) <a href="{{ route('withdrawals.index') }}" class="gold-pill">{{ __('Withdraw') }} <span aria-hidden="true">&rarr;</span></a> @endunless
+            </div>
+        </x-dash-card>
+        </div>
 
+        {{-- Every income on its own card --}}
+        <x-dash-card icon="chart" :title="__('Income Overview')">
+            <x-slot name="note"><a href="{{ $links['wallet'] }}" class="chart-select">{{ __('View Details') }} &rsaquo;</a></x-slot>
+            <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-4 md:gap-5">
+                @foreach ($incomes as [$icon, $label, $amount])
+                    <x-stat-card compact :icon="$icon" :label="$label" :value="number_format($amount, 2)" :unit="$usdt" />
+                @endforeach
+            </div>
+            <p class="mt-4 text-xs font-bold text-gold-200">{{ __('DEMO CREDITS – NOT REAL USDT. Upper limits of the plan, not guaranteed income.') }}</p>
+        </x-dash-card>
+
+
+        <div class="grid gap-5 xl:grid-cols-2">
             <x-dash-card icon="circle" :title="__('Circle overview')">
                 <x-slot name="note">@if ($top) <a href="{{ $links['circles'] }}" class="{{ $link }}">{{ __('All circles') }}</a> @endif</x-slot>
                 <div class="flex flex-col items-center text-center">
@@ -63,71 +109,6 @@ $incomes = [
                     </div>
                 </dl>
             </x-dash-card>
-        </div>
-
-        {{-- Main Wallet (client 2026-12-05): every income, 5% to the Company Account, 10% to the Activation Fund, the rest is the member's --}}
-        <x-dash-card icon="wallet" :title="__('Main Wallet')">
-            <x-slot name="note"><a href="{{ $links['wallet'] }}" class="chart-select">{{ __('All records') }} &rsaquo;</a></x-slot>
-            <div class="grid grid-cols-2 gap-3.5 md:gap-5 lg:grid-cols-4">
-                <x-stat-card compact icon="coins" :label="__('Total income')" :value="number_format($wallet['received'], 2)" :unit="$usdt" :hint="__('Everything you received')" />
-                <x-stat-card compact icon="bank" :label="__('Company 5%')" :value="number_format($wallet['company_fee'], 2)" :unit="$usdt" :hint="__('Deducted for the Company Account')" />
-                <x-stat-card compact icon="rocket" :label="__('Activation Fund 10%')" :value="number_format($wallet['activation_share'], 2)" :unit="$usdt" :hint="__('Moved to your Activation Fund')" />
-                <x-stat-card compact icon="check" :label="__('Your income 85%')" :value="number_format($wallet['net'], 2)" :unit="$usdt" :hint="__('What you could withdraw')" />
-            </div>
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p class="text-xs font-bold text-gold-200">{{ __('DEMO CREDITS – NOT REAL USDT. Withdrawal is not available in this demo.') }}</p>
-                <button type="button" disabled class="gold-pill cursor-not-allowed opacity-50">{{ __('Withdraw (closed)') }}</button>
-            </div>
-        </x-dash-card>
-
-        <div class="grid gap-5 xl:grid-cols-2">
-            <x-dash-card icon="rocket" :title="__('Activation Fund')">
-                <x-slot name="note">@unless ($readOnly) <a href="{{ route('activation-fund.index') }}" class="chart-select">{{ __('Activate an ID') }} &rsaquo;</a> @endunless</x-slot>
-                <div class="grid grid-cols-3 gap-3">
-                    @foreach ([[__('Available'), $activationFund['balance']], [__('Received'), $activationFund['received']], [__('Used'), $activationFund['used']]] as [$label, $value])
-                        <div class="rounded-xl bg-black/25 p-3"><p class="text-xs text-mist-200">{{ $label }}</p><p class="mt-1 text-lg font-bold tabular-nums text-white">{{ number_format($value, 2) }}</p></div>
-                    @endforeach
-                </div>
-                <p class="mt-3 text-xs text-mist-200">{{ __('10% of every income, and for Circle 15 half of positions 1 and 2. It activates your own new ID or another member\'s ID.') }}</p>
-                @if ($wallet['circle_held'] > 0)
-                    <p class="mt-3 rounded-xl border border-gold-400/40 bg-gold-400/10 px-3 py-2 text-sm text-gold-100">{{ __('Circle income on hold: :amount demo USDT. It is released when your first direct referral activates.', ['amount' => number_format($wallet['circle_held'], 2)]) }}</p>
-                @endif
-            </x-dash-card>
-
-            <x-dash-card icon="coins" :title="__('Club Fund')">
-                <x-slot name="note"><a href="{{ $readOnly ? route('admin.users.club', $user) : route('funds.club') }}" class="chart-select">{{ __('View All') }} &rsaquo;</a></x-slot>
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="rounded-xl bg-black/25 p-3"><p class="text-xs text-mist-200">{{ __('Club Fund of the platform') }}</p><p class="mt-1 text-lg font-bold tabular-nums text-white">{{ number_format($clubFundTotal, 2) }}</p></div>
-                    <div class="rounded-xl bg-black/25 p-3"><p class="text-xs text-mist-200">{{ __('From your boards') }}</p><p class="mt-1 text-lg font-bold tabular-nums text-white">{{ number_format($clubFromBoardsTotal, 2) }}</p></div>
-                </div>
-                <ul class="mt-3 divide-y divide-white/10">
-                    @forelse ($clubFromBoards as $entry)
-                        <li class="flex items-start justify-between gap-3 py-2.5 text-sm">
-                            <div class="min-w-0">
-                                <p class="font-semibold text-white">{{ $entry->category->label() }} <span class="font-normal text-mist-200">· {{ $entry->circle?->name }}@if ($entry->membership) · {{ $entry->membership->boardLabel() }}@endif @if ($entry->position) · {{ __('Position :n', ['n' => $entry->position->position_no]) }}@endif</span></p>
-                                <p class="truncate text-xs text-mist-200">{{ __('ID of :name', ['name' => $entry->sourceUser?->name ?? '—']) }}@if ($entry->placementEvent) · {{ $entry->placementEvent->kind->label() }} {{ $entry->placementEvent->reference() }}@endif · {{ $entry->created_at->format('d M Y, H:i') }}</p>
-                            </div>
-                            <p class="whitespace-nowrap font-bold tabular-nums text-brand-200">{{ number_format((float) $entry->amount, 2) }}</p>
-                        </li>
-                    @empty
-                        <li class="py-3 text-sm text-mist-200">{{ __('Nothing from your boards has gone to the Club Fund yet.') }}</li>
-                    @endforelse
-                </ul>
-            </x-dash-card>
-        </div>
-
-        {{-- Every income on its own card --}}
-        <x-dash-card icon="chart" :title="__('Income Overview')">
-            <x-slot name="note"><a href="{{ $links['wallet'] }}" class="chart-select">{{ __('View Details') }} &rsaquo;</a></x-slot>
-            <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-4 md:gap-5">
-                @foreach ($incomes as [$icon, $label, $amount])
-                    <x-stat-card compact :icon="$icon" :label="$label" :value="number_format($amount, 2)" :unit="$usdt" />
-                @endforeach
-            </div>
-            <p class="mt-4 text-xs font-bold text-gold-200">{{ __('DEMO CREDITS – NOT REAL USDT. Upper limits of the plan, not guaranteed income.') }}</p>
-        </x-dash-card>
-
-        <div class="grid gap-5 xl:grid-cols-2">
             <x-dash-card icon="table" :title="__('Magic Table Progress')">
                 <x-slot name="note">@if ($currentTable) <span class="gold-pill !min-h-0 !py-1.5 !text-xs">{{ __('Current Table: :n', ['n' => $currentTable['circle']->level]) }}</span> @endif</x-slot>
                 @if ($currentTable)
@@ -164,11 +145,50 @@ $incomes = [
                 @endif
             </x-dash-card>
 
+        </div>
+
+        <div class="grid gap-5 xl:grid-cols-2">
+            <x-dash-card icon="rocket" :title="__('Activation Fund')">
+                <x-slot name="note">@unless ($readOnly) <a href="{{ route('activation-fund.index') }}" class="chart-select">{{ __('Activate an ID') }} &rsaquo;</a> @endunless</x-slot>
+                <div class="grid grid-cols-3 gap-3">
+                    @foreach ([[__('Available'), $activationFund['balance']], [__('Received'), $activationFund['received']], [__('Used'), $activationFund['used']]] as [$label, $value])
+                        <div class="rounded-xl bg-black/25 p-3"><p class="text-xs text-mist-200">{{ $label }}</p><p class="mt-1 text-lg font-bold tabular-nums text-white">{{ number_format($value, 2) }}</p></div>
+                    @endforeach
+                </div>
+                <p class="mt-3 text-xs text-mist-200">{{ __('10% of every withdrawal, and for Circle 15 half of positions 1 and 2. It activates your own new ID or another member\'s ID.') }}</p>
+                @if ($wallet['circle_held'] > 0)
+                    <p class="mt-3 rounded-xl border border-gold-400/40 bg-gold-400/10 px-3 py-2 text-sm text-gold-100">{{ __('Circle income on hold: :amount demo USDT. Each circle is released when you have as many activated direct referrals as its number.', ['amount' => number_format($wallet['circle_held'], 2)]) }}</p>
+                @endif
+            </x-dash-card>
+
+            <x-dash-card icon="coins" :title="__('Club Fund')">
+                <x-slot name="note"><a href="{{ $readOnly ? route('admin.users.club', $user) : route('funds.club') }}" class="chart-select">{{ __('View All') }} &rsaquo;</a></x-slot>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-black/25 p-3"><p class="text-xs text-mist-200">{{ __('Club Fund of the platform') }}</p><p class="mt-1 text-lg font-bold tabular-nums text-white">{{ number_format($clubFundTotal, 2) }}</p></div>
+                    <div class="rounded-xl bg-black/25 p-3"><p class="text-xs text-mist-200">{{ __('From your boards') }}</p><p class="mt-1 text-lg font-bold tabular-nums text-white">{{ number_format($clubFromBoardsTotal, 2) }}</p></div>
+                </div>
+                <ul class="mt-3 divide-y divide-white/10">
+                    @forelse ($clubFromBoards as $entry)
+                        <li class="flex items-start justify-between gap-3 py-2.5 text-sm">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-white">{{ $entry->category->label() }} <span class="font-normal text-mist-200">· {{ $entry->circle?->name }}@if ($entry->membership) · {{ $entry->membership->boardLabel() }}@endif @if ($entry->position) · {{ __('Position :n', ['n' => $entry->position->position_no]) }}@endif</span></p>
+                                <p class="truncate text-xs text-mist-200">{{ __('ID of :name', ['name' => $entry->sourceUser?->name ?? '—']) }}@if ($entry->placementEvent) · {{ $entry->placementEvent->kind->label() }} {{ $entry->placementEvent->reference() }}@endif · {{ $entry->created_at->format('d M Y, H:i') }}</p>
+                            </div>
+                            <p class="whitespace-nowrap font-bold tabular-nums text-brand-200">{{ number_format((float) $entry->amount, 2) }}</p>
+                        </li>
+                    @empty
+                        <li class="py-3 text-sm text-mist-200">{{ __('Nothing from your boards has gone to the Club Fund yet.') }}</li>
+                    @endforelse
+                </ul>
+            </x-dash-card>
+        </div>
+
+
             <x-dash-card icon="bolt" :title="__('Quick Actions')">
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
                     @foreach ([
                         ['arrow-down', 'pink', __('Deposit'), null],
-                        ['arrow-up', 'green', __('Withdraw'), null],
+                        ['arrow-up', 'green', __('Withdraw'), $readOnly ? null : route('withdrawals.index')],
                         ['users', 'violet', __('My Team'), $readOnly ? route('admin.referrals.index', $user) : route('referrals.index')],
                         ['rocket', 'pink', __('Activate ID'), $readOnly ? null : route('activation-fund.index')],
                         ['clock', 'gold', __('Income History'), $links['wallet']],
@@ -183,26 +203,7 @@ $incomes = [
                 </div>
                 <p class="mt-4 text-xs text-mist-200">{{ __('Team: :directs directs, :team in total.', ['directs' => $directCount, 'team' => $downlineCount]) }}</p>
             </x-dash-card>
-        </div>
 
-        <x-dash-card icon="clock" :title="__('Recent Records')">
-            <x-slot name="note"><a href="{{ $links['wallet'] }}" class="chart-select">{{ __('View All') }} &rsaquo;</a></x-slot>
-            <ul class="divide-y divide-white/10">
-                @forelse ($records as $entry)
-                    @php($out = $entry->fromAccount->user_id === $user->id)
-                    <li class="flex items-center gap-3 py-3">
-                        <x-glow-icon :name="$out ? 'arrow-up' : 'arrow-down'" :tone="$out ? 'pink' : 'green'" class="h-8 w-8" />
-                        <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-white">{{ $entry->category->label() }} <span class="text-xs font-normal text-mist-300">{{ $entry->reference() }}</span></p>
-                            <p class="truncate text-xs text-mist-200">{{ $entry->description }} · {{ $entry->created_at->format('d M Y, H:i') }}</p>
-                        </div>
-                        <p class="whitespace-nowrap text-right font-bold tabular-nums {{ $out ? 'text-rose-300' : 'text-[#6dff7c]' }}">{{ $out ? '−' : '+' }}{{ number_format((float) $entry->amount, 2) }}<small class="block text-[11px] font-semibold text-mist-200">{{ $usdt }}</small></p>
-                    </li>
-                @empty
-                    <li class="py-3 text-sm text-mist-200">{{ __('No records yet.') }}</li>
-                @endforelse
-            </ul>
-        </x-dash-card>
 
         <x-trophy-banner :href="route('guide')" />
     </div>

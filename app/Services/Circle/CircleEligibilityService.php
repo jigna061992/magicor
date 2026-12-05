@@ -11,6 +11,7 @@ use App\Models\CirclePosition;
 use App\Models\CircleReferralEligibility;
 use App\Models\DemoAccount;
 use App\Models\User;
+use App\Services\Incentive\CountsActiveDirects;
 use App\Services\Wallet\DemoWalletService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,8 +19,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Circle income rules of the client, 2026-12-05. SIMULATION ONLY.
  *
- * - A member receives circle income only with one activated direct referral. One direct qualifies all 15 circles,
- *   each circle keeps its own record (answer 3.1 b). Without it the whole income waits ("on hold").
+ * - Circle N pays its income only when the board owner has N activated direct referrals: Circle 3 needs 3, Circle 15
+ *   needs 15 (client 2026-12-05). Until then the whole income waits ("on hold"). A circle once qualified stays qualified.
  * - Paid circle income: half to the member, half to the Club Fund.
  * - Circle 15, Recycle 1, positions 1 and 2 (no upgrade after Circle 15): half to the Club Fund, half to the
  *   board owner's own Activation Fund; nothing to the member (answers 3.3 a and 3.4 a).
@@ -27,15 +28,22 @@ use Illuminate\Support\Facades\DB;
  */
 class CircleEligibilityService
 {
+    use CountsActiveDirects;
+
     public function __construct(private readonly DemoWalletService $wallets)
     {
     }
 
-    /** The member's first activated direct referral, or null. */
-    public function firstDirect(User $member): ?User
+    /** Activated, active direct referrals of the member, in the order they activated. */
+    public function directs(User $member, ?int $limit = null): \Illuminate\Support\Collection
     {
-        return User::where('sponsor_id', $member->id)->whereNotNull('join_sequence')->whereNull('deleted_at')
-            ->orderBy('join_sequence')->first(['id', 'name', 'sponsor_id', 'join_sequence', 'activated_at']);
+        return $this->activeDirects()->where('sponsor_id', $member->id)->orderBy('activated_at')->orderBy('id')
+            ->when($limit, fn ($q) => $q->limit($limit))->get(['id', 'name', 'sponsor_id', 'activated_at']);
+    }
+
+    public function directCount(User $member): int
+    {
+        return $this->activeDirects()->where('sponsor_id', $member->id)->count();
     }
 
     /**
@@ -44,14 +52,15 @@ class CircleEligibilityService
     public function qualify(User $member, Circle $circle): ?CircleReferralEligibility
     {
         $existing = CircleReferralEligibility::where('user_id', $member->id)->where('circle_id', $circle->id)->first();
+        $directs = $existing ? null : $this->directs($member, $circle->level);
 
-        if ($existing || ! ($direct = $this->firstDirect($member))) {
+        if ($existing || $directs->count() < $circle->level) {
             return $existing;
         }
 
         return CircleReferralEligibility::firstOrCreate(
             ['user_id' => $member->id, 'circle_id' => $circle->id],
-            ['direct_referral_user_id' => $direct->id, 'qualified_at' => now()],
+            ['directs_required' => $circle->level, 'direct_referral_user_id' => $directs->last()->id, 'qualified_at' => now()],
         );
     }
 
@@ -78,7 +87,7 @@ class CircleEligibilityService
         $entry = $this->wallets->transfer(
             "position:{$position->id}:held", $circulation, $this->wallets->system(Account::HeldIncome), Category::CircleIncomeHeld,
             $board->circle->amount, $board, $position, $position->filledBy,
-            "{$board->circle->name} · {$board->boardLabel()} · Position {$position->position_no}: income of {$owner->name} on hold until an activated direct referral", $at,
+            "{$board->circle->name} · {$board->boardLabel()} · Position {$position->position_no}: income of {$owner->name} on hold until {$board->circle->level} activated direct referrals", $at,
         );
 
         CircleHeldIncome::firstOrCreate(['ledger_entry_id' => $entry->id], [

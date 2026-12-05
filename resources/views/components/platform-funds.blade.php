@@ -10,6 +10,7 @@
         ['company', 'home', __('Company Account'), __('No sponsor at that level, and its Club Fund share')],
         ['pending', 'clock', __('Pending'), __('Waiting IDs and open rules')],
         ['held_income', 'lock', __('Circle income on hold'), __('Until the member has an activated direct')],
+        ['withdrawn', 'wallet', __('Withdrawn (demo)'), __('85% of members\' withdrawals; nothing was sent')],
         ['activation_wallets', 'bolt', __('Members\' Activation Funds'), __('10% of incomes and the Circle 15 share')],
     ] as [$key, $icon, $label, $hint])
         <x-stat-card compact colorful :icon="$icon" :label="$label" :value="number_format($summary[$key], 2)" :hint="$hint" />

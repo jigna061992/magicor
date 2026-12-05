@@ -26,3 +26,7 @@ Thumbs.db
 # Ignore zip files and SQL backups
 *.zip
 backup_before_reset.sql
+
+# Ignore zip files and SQL backups
+*.zip
+backup_before_reset.sql

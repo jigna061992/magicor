@@ -173,8 +173,7 @@ class RoyaltyTest extends TestCase
         $this->get('/wallet')->assertOk()->assertSee('Royalty');
         $this->get('/dashboard')->assertOk();
         $summary = app(DemoWalletService::class)->summary($member);
-        // 10 received: 5% (0.50) to the Company Account, 10% (1.00) to the Activation Fund, 8.50 stays
-        $this->assertEquals([10, 0, 0.5, 1, 8.5], [$summary['royalty'], $summary['other'], $summary['company_fee'], $summary['activation_share'], $summary['balance']]);
+        $this->assertEquals([10, 0, 10, 10], [$summary['royalty'], $summary['other'], $summary['balance'], $summary['available']]);
         $this->get('/admin/royalty')->assertForbidden();
         $this->post('/admin/royalty', ['date' => '2026-12-06'])->assertForbidden();
     }

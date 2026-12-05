@@ -9,16 +9,18 @@
 
         <a href="{{ route($user->homeRoute()) }}" class="flex items-center gap-2">
             <img src="/images/admin-logo.webp" alt="" width="160" height="160" class="h-11 w-11 rounded-full">
-            <span class="magic-title font-orbitron text-lg font-bold">MAGICOR</span>
+            <span class="leading-none"><span class="magic-title block font-orbitron text-lg font-bold">MAGICOR</span>@unless ($user->isSuperAdmin()) <span class="block whitespace-nowrap text-[9px] font-semibold tracking-wide text-mist-100">{{ __('THE MAGIC OF ONE CIRCLE') }}</span> @endunless</span>
         </a>
 
         <div class="flex items-center justify-end">
             <a href="{{ route($user->isSuperAdmin() ? 'admin.activity.index' : 'activity.index') }}" aria-label="{{ __('Activity and notifications') }}" class="grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-white/10">
                 <x-icon name="bell" class="h-6 w-6" />
             </a>
+            @if ($user->isSuperAdmin())
             <a href="{{ route('profile.edit') }}" aria-label="{{ __('Profile') }}" class="grid h-11 w-11 place-items-center rounded-full">
                 <x-user-avatar :user="$user" class="h-9 w-9 text-sm ring-2 ring-brand-400" />
             </a>
+            @endif
         </div>
     </div>
 </header>

@@ -40,30 +40,31 @@ class CircleIncomeReportService
     /**
      * One row for each of the 15 circles of one member.
      *
-     * @return Collection<int, array{circle: Circle, entered: bool, direct: ?User, qualified_at: ?Carbon, held: float, released: float, income: float, club: float, activation: float, status: string}>
+     * @return Collection<int, array{circle: Circle, entered: bool, directs: int, direct: ?User, qualified_at: ?Carbon, held: float, released: float, income: float, club: float, activation: float, status: string}>
      */
     public function memberCircles(User $member): Collection
     {
         $entered = CircleMembership::where('user_id', $member->id)->distinct()->pluck('circle_id')->flip();
         $records = CircleReferralEligibility::where('user_id', $member->id)->with('directReferral:id,name')->get()->keyBy('circle_id');
-        $direct = $this->eligibility->firstDirect($member);
+        $directCount = $this->eligibility->directCount($member);
         $held = CircleHeldIncome::where('user_id', $member->id)->groupBy('circle_id', 'status')
             ->selectRaw('circle_id, status, SUM(amount) as total')->toBase()->get()->groupBy('circle_id');
         $amounts = $this->circleAmounts([$member->id]);
 
-        return Circle::orderBy('level')->get()->map(function (Circle $circle) use ($member, $entered, $records, $direct, $held, $amounts) {
+        return Circle::orderBy('level')->get()->map(function (Circle $circle) use ($member, $entered, $records, $directCount, $held, $amounts) {
             $record = $records->get($circle->id);
             $sum = fn (string $status) => (float) ($held->get($circle->id)?->firstWhere('status', $status)?->total ?? 0);
             $row = [
                 'circle' => $circle,
                 'entered' => $entered->has($circle->id),
-                'direct' => $record?->directReferral ?? $direct,
+                'directs' => $record ? max($directCount, $circle->level) : $directCount,
+                'direct' => $record?->directReferral,
                 'qualified_at' => $record?->qualified_at,
                 'held' => $sum(CircleHeldIncome::HOLD),
                 'released' => $sum(CircleHeldIncome::RELEASED),
             ] + ($amounts[$member->id][$circle->id] ?? ['income' => 0.0, 'club' => 0.0, 'activation' => 0.0]);
 
-            return $row + ['status' => $this->status($row['held'], $row['released'], $row['direct'] !== null)];
+            return $row + ['status' => $this->status($row['held'], $row['released'], $record !== null || $directCount >= $circle->level)];
         });
     }
 
@@ -74,7 +75,9 @@ class CircleIncomeReportService
      */
     public function adminRows(array $filters): LengthAwarePaginator
     {
-        $hasDirect = fn ($q) => $q->select(DB::raw(1))->from('users as d')->whereColumn('d.sponsor_id', 'b.user_id')->whereNotNull('d.join_sequence')->whereNull('d.deleted_at');
+        // Activated, active, not deleted directs: at least as many as the circle level (CountsActiveDirects)
+        $directs = '(SELECT COUNT(*) FROM users d WHERE d.sponsor_id = b.user_id AND d.is_active = 1 AND d.activation_status = \'active\' AND d.deleted_at IS NULL)';
+        $qualified = fn ($q) => $q->select(DB::raw(1))->from('circle_referral_eligibilities as q')->whereColumn('q.user_id', 'b.user_id')->whereColumn('q.circle_id', 'b.circle_id');
         $held = fn (string $status) => fn ($q) => $q->select(DB::raw(1))->from('circle_held_incomes as h')
             ->whereColumn('h.user_id', 'b.user_id')->whereColumn('h.circle_id', 'b.circle_id')->where('h.status', $status);
 
@@ -86,8 +89,8 @@ class CircleIncomeReportService
             ->when($filters['status'] ?? null, fn ($q, $status) => match ($status) {
                 'hold' => $q->whereExists($held(CircleHeldIncome::HOLD)),
                 'released' => $q->whereExists($held(CircleHeldIncome::RELEASED)),
-                'eligible' => $q->whereExists($hasDirect),
-                default => $q->whereNotExists($hasDirect),
+                'eligible' => $q->where(fn ($w) => $w->whereExists($qualified)->orWhereRaw("{$directs} >= c.level")),
+                default => $q->whereNotExists($qualified)->whereRaw("{$directs} < c.level"),
             })
             ->groupBy('b.user_id', 'b.circle_id', 'u.name', 'c.level', 'c.amount')
             ->orderBy('b.user_id')->orderBy('c.level')
@@ -96,22 +99,25 @@ class CircleIncomeReportService
 
         $ids = $page->getCollection()->pluck('user_id')->unique()->values()->all();
         $records = CircleReferralEligibility::whereIn('user_id', $ids)->with('directReferral:id,name')->get()->groupBy('user_id');
-        $directs = User::whereIn('sponsor_id', $ids)->whereNotNull('join_sequence')->whereNull('deleted_at')->orderBy('join_sequence')->get(['id', 'name', 'sponsor_id'])->groupBy('sponsor_id');
+        $counts = User::query()->listed()->whereIn('sponsor_id', $ids)->where('is_active', true)->where('activation_status', 'active')
+            ->toBase()->groupBy('sponsor_id')->selectRaw('sponsor_id, COUNT(*) as total')->pluck('total', 'sponsor_id');
         $held = CircleHeldIncome::whereIn('user_id', $ids)->groupBy('user_id', 'circle_id', 'status')
             ->selectRaw('user_id, circle_id, status, SUM(amount) as total')->toBase()->get();
         $amounts = $this->circleAmounts($ids);
 
-        $page->getCollection()->transform(function ($row) use ($records, $directs, $held, $amounts) {
+        $page->getCollection()->transform(function ($row) use ($records, $counts, $held, $amounts) {
             $record = $records->get($row->user_id)?->firstWhere('circle_id', $row->circle_id);
             $sum = fn (string $status) => (float) ($held->where('user_id', $row->user_id)->where('circle_id', $row->circle_id)->firstWhere('status', $status)?->total ?? 0);
-            $direct = $record?->directReferral ?? $directs->get($row->user_id)?->first();
+            $count = (int) ($counts[$row->user_id] ?? 0);
+            $eligible = $record !== null || $count >= $row->level;
             $data = ['held' => $sum(CircleHeldIncome::HOLD), 'released' => $sum(CircleHeldIncome::RELEASED)]
                 + ($amounts[$row->user_id][$row->circle_id] ?? ['income' => 0.0, 'club' => 0.0, 'activation' => 0.0]);
 
             return (object) ((array) $row + $data + [
-                'direct' => $direct,
+                'directs' => $count,
+                'direct' => $record?->directReferral,
                 'qualified_at' => $record?->qualified_at,
-                'status' => $this->status($data['held'], $data['released'], $direct !== null),
+                'status' => $this->status($data['held'], $data['released'], $eligible),
             ]);
         });
 

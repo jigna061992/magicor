@@ -8,9 +8,9 @@ $tabs = auth()->user()->isSuperAdmin() ? [
     ['admin.funds.index', 'chart', __('Funds'), ['admin.funds.*', 'admin.company']],
 ] : [
     ['dashboard', 'home', __('Home'), ['dashboard']],
-    ['circles.index', 'circle', __('Circles'), ['circles.*', 'recycles.*']],
-    ['magic-tables.index', 'table', __('Tables'), ['magic-tables.*']],
-    ['referrals.index', 'users', __('Team'), ['referrals.*']],
+    ['magic-tables.index', 'table', __('Magic Tables'), ['magic-tables.*']],
+    ['referrals.index', 'users', __('My Team'), ['referrals.*']],
+    ['wallet.index', 'wallet', __('Wallet'), ['wallet.*', 'withdrawals.*', 'activation-fund.*']],
     ['profile.edit', 'user', __('Profile'), ['profile.*']],
 ];
 @endphp

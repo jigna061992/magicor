@@ -135,7 +135,7 @@ class FundFlowService
     /**
      * Where all demo credits are now. `joined` always equals the sum of the others.
      *
-     * @return array{joined: float, member_income: float, held: float, club_fund: float, activation_fund: float, company: float, pending: float, held_income: float, activation_wallets: float, balanced: bool}
+     * @return array{joined: float, member_income: float, held: float, club_fund: float, activation_fund: float, company: float, pending: float, held_income: float, activation_wallets: float, withdrawn: float, balanced: bool}
      */
     public function platformSummary(): array
     {
@@ -150,6 +150,7 @@ class FundFlowService
             // Circle income rules of 2026-12-05
             'held_income' => $this->typeBalance(Account::HeldIncome),
             'activation_wallets' => $this->typeBalance(Account::ActivationWallet),
+            'withdrawn' => $this->typeBalance(Account::Withdrawn),
         ];
         $joined = -$this->wallets->balance($this->wallets->system(Account::Issuer));
 

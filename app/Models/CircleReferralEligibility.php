@@ -6,12 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A member may receive the income of this circle: they have an activated direct referral (client 2026-12-05).
+ * A member may receive the income of this circle: they have as many activated direct referrals as its level (client 2026-12-05).
  * Written only by CircleEligibilityService. SIMULATION ONLY.
  */
 class CircleReferralEligibility extends Model
 {
-    protected $fillable = ['user_id', 'circle_id', 'direct_referral_user_id', 'qualified_at'];
+    protected $fillable = ['user_id', 'circle_id', 'directs_required', 'direct_referral_user_id', 'qualified_at'];
 
     protected function casts(): array
     {

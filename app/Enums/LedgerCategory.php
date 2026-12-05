@@ -26,9 +26,10 @@ enum LedgerCategory: string
     case CircleIncomeHeld = 'circle_income_held';        // no activated direct yet: the income waits
     case CircleClubShare = 'circle_club_share';          // half of a circle income goes to the Club Fund
     case CircleFifteenActivation = 'circle15_activation'; // Circle 15, Recycle 1, positions 1 and 2: half to the owner's Activation Fund
-    // Every income that reaches a member's main wallet (client 2026-12-05)
+    // A demo withdrawal from the main wallet (client 2026-12-05)
     case IncomeCompanyFee = 'income_company_fee';        // 5% to the Company Account
     case IncomeActivationShare = 'income_activation_share'; // 10% to the member's own Activation Fund
+    case Withdrawal = 'withdrawal';                      // 85% to the member: SIMULATION ONLY, nothing is sent
 
     public function label(): string
     {
@@ -54,8 +55,9 @@ enum LedgerCategory: string
             self::CircleIncomeHeld => 'Circle income on hold',
             self::CircleClubShare => 'Circle income to Club Fund',
             self::CircleFifteenActivation => 'Circle 15 to Activation Fund',
-            self::IncomeCompanyFee => 'Company deduction 5%',
-            self::IncomeActivationShare => 'Activation Fund 10%',
+            self::IncomeCompanyFee => 'Withdrawal: Company 5%',
+            self::IncomeActivationShare => 'Withdrawal: Activation Fund 10%',
+            self::Withdrawal => 'Withdrawal (demo)',
         };
     }
 
@@ -69,7 +71,7 @@ enum LedgerCategory: string
             self::MagicTable, self::ActivationFund, self::CircleFifteenActivation, self::IncomeActivationShare => 'table',
             self::RulePending, self::CircleIncomeHeld => 'pending',
             self::CompanyAllocation, self::CompanyShare, self::IncomeCompanyFee => 'company',
-            self::DemoCredit, self::JoinEntry, self::WaitingPlaced => 'move',
+            self::DemoCredit, self::JoinEntry, self::WaitingPlaced, self::Withdrawal => 'move',
         };
     }
 
@@ -84,8 +86,7 @@ enum LedgerCategory: string
     }
 
     /**
-     * Income that reaches a member's main wallet. Of each, 5% goes to the Company Account and 10% to the
-     * member's Activation Fund (client 2026-12-05). Given demo credits are not income.
+     * Income that reaches a member's main wallet; only this can be withdrawn (client 2026-12-05). Given demo credits are not income.
      *
      * @return list<self>
      */

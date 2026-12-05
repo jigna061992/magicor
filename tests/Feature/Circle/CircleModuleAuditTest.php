@@ -153,9 +153,15 @@ class CircleModuleAuditTest extends TestCase
         $this->assertEquals([0, 0, 163840, 0], [$wallet['balance'], $wallet['circle'], $wallet['circle_held'], $wallet['activation_balance']]);
         $this->assertSame([true, true], \App\Models\CircleHeldIncome::where('user_id', $user->id)->pluck('circle_fifteen_rule')->all());
 
-        // With a direct: each half to the Club Fund and half to the owner's Activation Fund, never to the member, and only once
-        User::factory()->create(['sponsor_id' => $user->id, 'join_sequence' => 900]);
+        // Circle 15 needs 15 activated directs: 14 are not enough. With 15, each half to the Club Fund and half to the
+        // owner's Activation Fund, never to the member, and only once
+        $direct = fn () => User::factory()->create(['sponsor_id' => $user->id, 'activation_status' => 'active', 'activated_at' => now()]);
         $eligibility = app(\App\Services\Circle\CircleEligibilityService::class);
+        foreach (range(1, 14) as $i) {
+            $direct();
+        }
+        $this->assertSame(0, $eligibility->releaseFor($user));
+        $direct();
         $this->assertSame([2, 0], [$eligibility->releaseFor($user), $eligibility->releaseFor($user)]);
         $wallet = $wallets->summary($user);
         $this->assertEquals([0, 0, 0, 81920], [$wallet['balance'], $wallet['circle'], $wallet['circle_held'], $wallet['activation_balance']]);

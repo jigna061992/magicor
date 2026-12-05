@@ -1,4 +1,5 @@
-@props(['title' => null])
+{{-- $fixed: the page fills the screen and never scrolls (login and register, client 2026-12-05). --}}
+@props(['title' => null, 'fixed' => false])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
@@ -14,15 +15,15 @@
         <x-intro-gate />
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="magic-scene font-grotesk text-white antialiased">
-        <div class="flex min-h-screen flex-col overflow-x-clip">
-            <p class="border-b border-amber-300/20 bg-[#1b1030]/80 px-4 py-2 text-center text-xs font-medium text-amber-200">
-                {{ __('SIMULATION ONLY. This is a demonstration project: no real deposits, withdrawals, crypto transfers or payouts.') }}
+    <body @class(['magic-scene font-grotesk text-white antialiased', 'h-[100dvh] overflow-hidden' => $fixed])>
+        <div @class(['flex flex-col overflow-x-clip', 'h-[100dvh]' => $fixed, 'min-h-screen' => ! $fixed])>
+            <p class="shrink-0 border-b border-amber-300/20 bg-[#1b1030]/80 px-4 py-2 text-center text-xs font-medium text-amber-200">
+                <span class="sm:hidden">{{ __('SIMULATION ONLY: no real money.') }}</span><span class="max-sm:hidden">{{ __('SIMULATION ONLY. This is a demonstration project: no real deposits, withdrawals, crypto transfers or payouts.') }}</span>
             </p>
 
             {{ $slot }}
 
-            <p class="pb-5 text-center"><button type="button" data-intro-replay class="rounded text-sm font-semibold text-gold-200 hover:underline">{{ __('Replay intro') }}</button></p>
+            @unless ($fixed) <p class="pb-5 text-center"><button type="button" data-intro-replay class="rounded text-sm font-semibold text-gold-200 hover:underline">{{ __('Replay intro') }}</button></p> @endunless
         </div>
 
         <x-magic-intro />

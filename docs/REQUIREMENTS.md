@@ -83,6 +83,22 @@ Full review with diagrams: https://claude.ai/artifact/UqY5tkAAgbGH947XXkDeui (pr
 
 **New question Q12:** Circle 15 has no Circle 16. What happens to Circle 15 Recycle 1 positions 1–2 (hold / upgrade)? **Answered 2026-12-04:** income of the circle owner; no upgrade after Circle 15.
 
+**Client decisions of 2026-12-05 (circle income, withdrawal, login).** These are new client rules; they are not in the PDF.
+
+| # | Answer (client's words, short) | Effect |
+|---|---|---|
+| E1 | "circle 3 ni income tyare j start thase jyare e circle owner na 3 direct refer ne e activate hova joye … 15 circle mate 15 direct" | Circle N income is paid only when the board owner has N activated, active direct referrals. Until then the whole income is **held** (`circle_held_incomes`). When the number is reached, every held income of that circle is released exactly once. A circle once qualified stays qualified. Replaces the first answer of the same day ("one direct for all circles"). |
+| E2 | "user ni je income bane che emthi 50% club ma jase ne 50% potani income" | Every paid "Your income" position: half to the member, half to the Club Fund (category `circle_club_share`). The returned amount of the first board is not part of this rule (answer 3.2 a). |
+| E3 | "e 50% potani income jyare withdraw karse tyare 5% company account ma jase n 10% activation fund ma jase ne 85% potani income" | No deduction when income arrives. A **demo withdrawal** (page `/withdraw`) sends 5% to the Company Account, 10% to the member's own Activation Fund and 85% to the member. SIMULATION ONLY: nothing is sent to a wallet or chain. Only income can be withdrawn, never the starting demo credits. |
+| E4 | Answers 3.3 a and 3.4 a | Circle 15, Recycle 1, positions 1 and 2 (no Circle 16): half to the Club Fund, half to the board owner's own Activation Fund, nothing to the member. Circle 15 also needs 15 directs. |
+| E5 | "Activation Fund … e koi pan id activate kari sake" | Each member has an own Activation Fund (`activation_wallet` account). Page `/activation-fund`: activate an own new ID or another member's ID that is not active yet, paid from the Activation Fund or the Main Wallet. The amount is the Circle 1 amount from the database. |
+| E6 | "Recycle 1 to 21 em j, recycle 22 pachi pdf mujab" | Unchanged: already implemented that way (R22+: club fund, your income, next recycle). |
+| E7 | "Databse no je pan data che e em j rakhvano" | The earlier answer 3.5 b (delete old income and rebuild) is **withdrawn**: no data is deleted or rebuilt. New rules apply to income from now on. Only additive migrations. |
+| E8 | "Registration: username, fullname, email, password, confirmed password, wallet address metamask … login username n password" | New `users.username` (unique, lower case). Registration also stores the MetaMask address (only saved, not signed). Members log in with username and password; accounts made before usernames existed log in with their email. The admin login is unchanged. The referral code stays required (Q14). |
+| E9 | "login n register page scroll na thavu joye" | Both pages fill the screen and do not scroll (checked at 375×667 to 1920×969). |
+
+**Note on live data (2026-12-05):** for a short time the code took 5% / 10% when income arrived (the first reading of E3). Three such pairs (0.63 to the Company Account, 1.25 to Activation Funds) are in the live ledger. They were left as they are (E7); they show as "Withdrawal: Company 5%" / "Activation Fund 10%". A correcting entry can be added on request.
+
 ## 2. Unclear requirements
 
 | # | Topic | Question |
@@ -136,6 +152,7 @@ Until decided, simulation modules will only show values stated in §1 and label 
 |--------|--------|-------|
 | 0. Setup | Done | Laravel 12, MySQL `magicor_demo`, Blade, Tailwind, plain JS, Breeze auth. |
 | 1. Roles, access & dashboards | Done | Super Admin / Normal User, active status, admin user management, sidebar layout. No PDF business rules used. |
+| 23. Circle income rules, withdrawal, Activation Fund, username login (2026-12-05) | Done, demo credits only | Decisions E1–E9 above. `CircleEligibilityService` (N directs, hold, release once, 50/50, Circle 15 rule), `CircleIncomeReportService`, `WithdrawalService` (5% / 10% / 85% with BCMath), `MemberJoinService::activateFor`. Tables `circle_referral_eligibilities`, `circle_held_incomes`, `withdrawals`, column `users.username`. Pages: member Withdraw, Activation Fund, dashboard Main Wallet / Activation Fund / Club Fund / Circle Eligibility; admin Circle Eligibility and Activation Fund with filters. Placement and recycle rules unchanged. 258 tests pass. |
 | 22. Club Fund complete (2026-12-04) | Done, demo credits only | `ClubFundService`: the five shares together (paid, kept, last run), "Distribute everything due" on `/admin/funds/club`, all four member incomes on `/funds/club`. One "Club Fund" group in the menu. 246 tests pass. Left open by the client: PBR-11, PBR-15. |
 | 21. Company share and royalty goal (2026-12-04) | Done, demo credits only | 5% of new Club Fund money moves to the Company Account every night: `CompanyShareService`, `company_share_runs`, command `company-share:move`, button on `/admin/company`. Royalty: entering Circle 5 or 10 is enough. 241 tests pass. |
 | 20. Salary (2026-12-04) | Done, demo credits only | Tables `salary_qualifications`, `salary_runs`, `salary_payouts`. `SalaryService`, command `salary:distribute`, scheduled on the 1st at 00:20 India time. Admin `/admin/salary`, member `/salary`. Shared with Royalty: `GoalDistribution`, `GoalIncomeController`. All six incomes exist now. 238 tests pass. |

@@ -205,7 +205,7 @@ class SalaryTest extends TestCase
         $this->get('/wallet')->assertOk()->assertSee('Salary');
         $this->get('/dashboard')->assertOk();
         $summary = app(DemoWalletService::class)->summary($leader);
-        $this->assertEquals([10, 0, 8.5], [$summary['salary'], $summary['other'], $summary['balance']]);   // 10 less 5% and 10%
+        $this->assertEquals([10, 0, 10], [$summary['salary'], $summary['other'], $summary['balance']]);
         $this->get('/admin/salary')->assertForbidden();
         $this->post('/admin/salary', ['date' => '2026-12-31'])->assertForbidden();
 

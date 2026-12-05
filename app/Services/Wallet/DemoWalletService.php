@@ -25,10 +25,6 @@ class DemoWalletService
 {
     public const PER_PAGE = 20;
 
-    /** Of every income that reaches a member's main wallet (client 2026-12-05). The rest stays in the wallet. */
-    public const COMPANY_PERCENT = '5';
-
-    public const ACTIVATION_PERCENT = '10';
 
     public function system(DemoAccountType $type): DemoAccount
     {
@@ -82,46 +78,8 @@ class DemoWalletService
             'created_at' => $at ?? now(),
             ]);
 
-            if ($entry->wasRecentlyCreated && $to->type === DemoAccountType::Wallet && in_array($category, LedgerCategory::walletIncome(), true)) {
-                $this->deductFromIncome($entry, $to, $at);
-            }
-
             return $entry;
         });
-    }
-
-    /**
-     * 5% of an income to the Company Account and 10% to the member's own Activation Fund; 85% stays in the main wallet.
-     * Rounded to the cent, half up; whatever the rounding leaves stays with the member. Each once per income entry.
-     */
-    private function deductFromIncome(DemoLedgerEntry $income, DemoAccount $wallet, ?Carbon $at): void
-    {
-        $share = fn (string $percent) => bcdiv(bcadd(bcmul($income->amount, $percent, 4), '0.5', 4), '100', 2);
-        $owner = $wallet->user;
-        $board = $income->membership;
-        $position = $income->position;
-        $seat = $income->tablePosition;
-
-        foreach ([
-            ['fee', $this->system(DemoAccountType::Company), LedgerCategory::IncomeCompanyFee, $share(self::COMPANY_PERCENT), self::COMPANY_PERCENT.'% to the Company Account'],
-            ['activation', $this->activationWallet($owner), LedgerCategory::IncomeActivationShare, $share(self::ACTIVATION_PERCENT), self::ACTIVATION_PERCENT.'% to the Activation Fund'],
-        ] as [$kind, $account, $category, $amount, $what]) {
-            if (bccomp($amount, '0', 2) > 0) {
-                DemoLedgerEntry::firstOrCreate(['idempotency_key' => "{$kind}:{$income->id}"], [
-                    'from_account_id' => $wallet->id,
-                    'to_account_id' => $account->id,
-                    'category' => $category,
-                    'amount' => $amount,
-                    'source_user_id' => $income->source_user_id,
-                    'circle_id' => $board?->circle_id ?? $income->circle_id,
-                    'circle_membership_id' => $income->circle_membership_id,
-                    'circle_position_id' => $position?->id,
-                    'magic_table_position_id' => $seat?->id,
-                    'description' => Str::limit("{$what} of {$income->reference()} ({$income->category->label()} {$income->amount})", 254, '…'),
-                    'created_at' => $at ?? now(),
-                ]);
-            }
-        }
     }
 
     /** Demo credits for a member who has no board yet. */
@@ -138,7 +96,7 @@ class DemoWalletService
     }
 
     /**
-     * @return array{balance: float, circle: float, table: float, referral: float, value_back: float, royalty: float, salary: float, other: float, received: float, held: float, company_fee: float, activation_share: float, net: float, activation_balance: float, circle_held: float}
+     * @return array{balance: float, circle: float, table: float, referral: float, value_back: float, royalty: float, salary: float, other: float, received: float, held: float, company_fee: float, activation_share: float, withdrawn: float, net: float, available: float, activation_balance: float, circle_held: float}
      */
     public function summary(User $user): array
     {
@@ -170,10 +128,12 @@ class DemoWalletService
             'other' => round($received->sum() - $circle - $table - $referral - $valueBack - $royalty - $salary, 2),
             'received' => (float) $received->sum(),
             'held' => $this->balance($this->hold($user)),
-            // Main wallet (client 2026-12-05): total income, 5% Company, 10% Activation Fund, and what remains as the member's income
+            // Main wallet (client 2026-12-05): of what was withdrawn, 5% Company, 10% Activation Fund, 85% the member's
             'company_fee' => $companyFee,
             'activation_share' => $activationShare,
-            'net' => round($received->sum() - $companyFee - $activationShare, 2),
+            'withdrawn' => $withdrawn = (float) DemoLedgerEntry::where('from_account_id', $wallet->id)->whereIn('category', [LedgerCategory::IncomeCompanyFee, LedgerCategory::IncomeActivationShare, LedgerCategory::Withdrawal])->sum('amount'),
+            'net' => (float) DemoLedgerEntry::where('from_account_id', $wallet->id)->where('category', LedgerCategory::Withdrawal)->sum('amount'),
+            'available' => max(0.0, round(min($this->balance($wallet), $received->only(array_column(LedgerCategory::walletIncome(), 'value'))->sum() - $withdrawn), 2)),
             'activation_balance' => $this->balance($this->activationWallet($user)),
             'circle_held' => (float) DemoLedgerEntry::where('category', LedgerCategory::CircleIncomeHeld)
                 ->whereHas('heldIncome', fn ($q) => $q->where('user_id', $user->id)->where('status', 'hold'))->sum('amount'),

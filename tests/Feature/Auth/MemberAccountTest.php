@@ -37,8 +37,12 @@ class MemberAccountTest extends TestCase
 
     private function register(array $change = []): TestResponse
     {
+        $email = $change['email'] ?? 'amit@example.test';
+
+        // Username and wallet address follow the email, so every test member is distinct
         return $this->post('/register', $change + [
-            'name' => 'Amit', 'email' => 'amit@example.test', 'password' => 'secret-123', 'password_confirmation' => 'secret-123', 'referral_code' => 'RAHUL123',
+            'username' => strtolower(strtok($email, '@')), 'name' => 'Amit', 'email' => $email, 'password' => 'secret-123', 'password_confirmation' => 'secret-123',
+            'wallet_address' => strtolower($email) === 'amit@example.test' ? '0x'.str_repeat('a1', 20) : '0x'.substr(sha1($email), 0, 40), 'referral_code' => 'RAHUL123',
         ]);
     }
 
@@ -70,7 +74,8 @@ class MemberAccountTest extends TestCase
         $this->assertTrue(Hash::check('secret-123', $amit->password));
         $this->assertNotSame('secret-123', $amit->getRawOriginal('password'));
         $this->assertSame(0, $amit->circleMemberships()->count());
-        $this->assertNull($amit->wallet_address);
+        $this->assertSame('amit', $amit->username);
+        $this->assertMatchesRegularExpression('/^0x[a-f0-9]{40}$/', $amit->wallet_address);
     }
 
     /**
@@ -131,10 +136,16 @@ class MemberAccountTest extends TestCase
     {
         $amit = $this->amit();
 
-        foreach (['/login', '/register'] as $page) {
-            $this->get($page)->assertOk()->assertDontSee('MetaMask')->assertDontSee('Connect')->assertSee('SIMULATION ONLY');
-        }
-        $this->post('/login', ['email' => 'AMIT@example.test', 'password' => 'secret-123', 'remember' => '1'])->assertRedirect('/dashboard');
+        // Login: username and password (client 2026-12-05). Register also asks for the MetaMask address. Neither page signs anything.
+        $this->get('/login')->assertOk()->assertSee('Username')->assertDontSee('MetaMask')->assertSee('SIMULATION ONLY');
+        $this->get('/register')->assertOk()->assertSee('Username')->assertSee('Full name')->assertSee('Connect MetaMask')->assertSee('SIMULATION ONLY');
+        $this->post('/login', ['login' => 'AMIT', 'password' => 'secret-123', 'remember' => '1'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($amit);
+        auth()->logout();
+        $this->post('/login', ['login' => 'amit', 'password' => 'wrong-pass'])->assertSessionHasErrors('login');
+        $this->assertGuest();
+        // Older accounts without a username use their email
+        $this->post('/login', ['login' => 'AMIT@example.test', 'password' => 'secret-123', 'remember' => '1'])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($amit);
         $this->assertNotNull($amit->fresh()->remember_token);
         $this->get('/dashboard')->assertOk()->assertSee('ID Pending Activation')->assertSee('amit@example.test')->assertSee($amit->referral_code)->assertSee('MAGICOR Root');

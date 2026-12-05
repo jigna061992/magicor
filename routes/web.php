@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\ActivationFundController;
-use App\Http\Controllers\CircleEligibilityController;
 use App\Http\Controllers\Admin\CircleIncomeController;
 use App\Http\Controllers\Admin\CircleReportController;
 use App\Http\Controllers\Admin\CompanyAccountController;
@@ -15,6 +14,7 @@ use App\Http\Controllers\Admin\FundController as AdminFundController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\CircleActivityController;
 use App\Http\Controllers\CircleController;
+use App\Http\Controllers\CircleEligibilityController;
 use App\Http\Controllers\CircleJoinController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemoWalletController;
@@ -26,6 +26,7 @@ use App\Http\Controllers\ReferralIncentiveController;
 use App\Http\Controllers\RoyaltyController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\ValueBackBonusController;
+use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -63,6 +64,8 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::get('/activation-fund', [ActivationFundController::class, 'index'])->name('activation-fund.index');
             Route::get('/activation-fund/lookup', [ActivationFundController::class, 'lookup'])->middleware('throttle:30,1')->name('activation-fund.lookup');
             Route::post('/activation-fund', [ActivationFundController::class, 'store'])->middleware('throttle:10,1')->name('activation-fund.store');
+            Route::get('/withdraw', [WithdrawalController::class, 'index'])->name('withdrawals.index');
+            Route::post('/withdraw', [WithdrawalController::class, 'store'])->middleware('throttle:10,1')->name('withdrawals.store');
         });
     });
 

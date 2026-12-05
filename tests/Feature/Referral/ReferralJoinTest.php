@@ -86,7 +86,7 @@ class ReferralJoinTest extends TestCase
 
         // Root's board completed → Recycle 1. Root has no sponsor: its recycled ID's 5 USDT goes to the platform.
         $this->assertSame(1, $this->board($this->root, 1)->recycle_no);
-        $this->assertSame(10.25, $this->platformTotal());   // root join 5 + root recycle 5 + 5% of the returned amount of 5
+        $this->assertSame(10.0, $this->platformTotal());   // root join 5 + root recycle 5
         $this->assertTrue(CircleEvent::where('user_id', $this->root->id)->where('type', CircleEventType::PlatformCredit->value)->exists());
     }
 

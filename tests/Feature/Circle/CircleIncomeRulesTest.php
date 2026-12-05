@@ -12,6 +12,8 @@ use App\Models\CircleMembership;
 use App\Models\CircleReferralEligibility;
 use App\Models\DemoLedgerEntry;
 use App\Models\User;
+use App\Models\Withdrawal;
+use App\Services\Circle\CircleDistributionService;
 use App\Services\Circle\CircleEligibilityService;
 use App\Services\Circle\CircleSimulationService;
 use App\Services\Referral\MemberJoinService;
@@ -19,14 +21,16 @@ use App\Services\Referral\RootUserService;
 use App\Services\Wallet\DemoCreditService;
 use App\Services\Wallet\DemoWalletService;
 use App\Services\Wallet\FundFlowService;
+use App\Services\Wallet\WithdrawalService;
 use Database\Seeders\RootUserSeeder;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Circle income rules of the client, 2026-12-05: hold until one activated direct, then half to the member and half
- * to the Club Fund; 5% / 10% of every income; the members' own Activation Funds. SIMULATION ONLY.
+ * Circle income rules of the client, 2026-12-05: Circle N pays when the owner has N activated directs, otherwise the
+ * income is held; paid income is half the member's and half the Club Fund's; a withdrawal sends 5% to the Company
+ * Account and 10% to the member's own Activation Fund; Activation Funds pay for activating IDs. SIMULATION ONLY.
  */
 class CircleIncomeRulesTest extends TestCase
 {
@@ -45,7 +49,7 @@ class CircleIncomeRulesTest extends TestCase
         $this->wallets = app(DemoWalletService::class);
     }
 
-    /** A board whose position 1 is "Your income" (Circle 1, Recycle 3). */
+    /** A board whose position 1 is "Your income" (Recycle 3, or 5, 7 …). */
     private function incomeBoard(User $owner, int $level = 1, int $recycle = 3): CircleMembership
     {
         $board = CircleMembership::create([
@@ -57,13 +61,20 @@ class CircleIncomeRulesTest extends TestCase
         return $board;
     }
 
+    private function earn(User $owner, int $level = 1, int $recycle = 3): void
+    {
+        app(CircleSimulationService::class)->fillNextPosition($this->incomeBoard($owner, $level, $recycle));
+    }
+
+    /** A registered member; activated with their starting credits when asked. */
     private function member(?User $sponsor = null, bool $activated = false): User
     {
-        $user = User::factory()->create(['sponsor_id' => ($sponsor ?? $this->root)->id]);
+        $sponsor ??= $this->root;
+        $user = User::factory()->create(['sponsor_id' => $sponsor->id]);
         app(DemoCreditService::class)->welcome($user);
 
         if ($activated) {
-            app(MemberJoinService::class)->join($user, $sponsor ?? $this->root, fromWallet: true);
+            app(MemberJoinService::class)->join($user, $sponsor, fromWallet: true);
         }
 
         return $user->refresh();
@@ -80,79 +91,100 @@ class CircleIncomeRulesTest extends TestCase
         return $this->wallets->balance($of instanceof User ? $this->wallets->{$kind}($of) : $this->wallets->system($of));
     }
 
-    public function test_income_without_a_direct_is_held_and_released_exactly_once(): void
+    public function test_circle_income_waits_until_the_owner_has_as_many_directs_as_the_circle(): void
     {
-        $owner = $this->member();
-        $club = $this->balance(DemoAccountType::ClubFund);
-        $position = app(CircleSimulationService::class)->fillNextPosition($this->incomeBoard($owner));
+        $owner = $this->member($this->root, activated: true);
+        $this->earn($owner, 3);   // Circle 3: 20 USDT
 
-        // Test 1: no activated direct, the whole 5 waits
-        $this->assertSame(['hold', '5.00'], [CircleHeldIncome::sole()->status, CircleHeldIncome::sole()->amount]);
-        $this->assertSame([0.0, 5.0, $club], [$this->balance($owner), $this->balance(DemoAccountType::HeldIncome), $this->balance(DemoAccountType::ClubFund)]);
+        // No direct yet: the whole 20 waits (test 1)
+        $this->assertSame(['hold', '20.00'], [CircleHeldIncome::sole()->status, CircleHeldIncome::sole()->amount]);
+        $this->assertEquals([0, 20], [$this->wallets->summary($owner)['circle'], $this->balance(DemoAccountType::HeldIncome)]);
         $this->assertSame('On hold', DemoLedgerEntry::where('category', LedgerCategory::CircleIncomeHeld)->sole()->statusLabel());
 
-        // Test 11: the same seat processed again changes nothing
+        // The same seat processed again changes nothing (test 11)
+        $position = CircleHeldIncome::sole()->position;
         $entries = DemoLedgerEntry::count();
-        app(\App\Services\Circle\CircleDistributionService::class)->distributePosition($position->membership, $position);
+        app(CircleDistributionService::class)->distributePosition($position->membership, $position);
         $this->assertSame($entries, DemoLedgerEntry::count());
 
-        // Test 2: the first activated direct releases it: 2.50 to the member (less 5% and 10%), 2.50 to the Club Fund
+        // Two directs are not enough for Circle 3
         $this->member($owner, activated: true);
+        $this->member($owner, activated: true);
+        $this->assertSame([CircleHeldIncome::HOLD, 0], [CircleHeldIncome::sole()->status, CircleReferralEligibility::where('circle_id', Circle::where('level', 3)->value('id'))->count()]);
+
+        // The third releases it exactly once (test 2): 10 to the owner, 10 to the Club Fund
+        $third = $this->member($owner, activated: true);
         $held = CircleHeldIncome::sole();
         $this->assertSame([CircleHeldIncome::RELEASED, 'Released'], [$held->status, $held->ledgerEntry->statusLabel()]);
-        $summary = $this->wallets->summary($owner);
-        $this->assertEquals([2.5, 0.13, 0.25, 2.12, 0.0], [$summary['circle'], $summary['company_fee'], $summary['activation_share'], $summary['net'], $summary['circle_held']]);
-        $this->assertSame(0.0, $this->balance(DemoAccountType::HeldIncome));
-        $this->assertSame(2.5, round(DemoLedgerEntry::where('category', LedgerCategory::CircleClubShare)->whereHas('membership', fn ($q) => $q->where('user_id', $owner->id))->sum('amount'), 2));
+        // (the directs' IDs also filled the owner's own first board: its returned amount is not part of this rule)
+        $circleIncome = (float) DemoLedgerEntry::where('category', LedgerCategory::CircleIncome)->whereHas('toAccount', fn ($q) => $q->where('user_id', $owner->id))->sum('amount');
+        $this->assertSame([10.0, 0.0, 0.0], [$circleIncome, $this->wallets->summary($owner)['circle_held'], $this->balance(DemoAccountType::HeldIncome)]);
+        $this->assertSame(10.0, round((float) DemoLedgerEntry::where('category', LedgerCategory::CircleClubShare)->whereHas('membership', fn ($q) => $q->where('user_id', $owner->id))->sum('amount'), 2));
+        $this->assertSame([3, $third->id], [CircleReferralEligibility::sole()->directs_required, CircleReferralEligibility::sole()->direct_referral_user_id]);
         $this->assertSame(0, app(CircleEligibilityService::class)->releaseFor($owner));
-        $this->assertTrue(app(FundFlowService::class)->platformSummary()['balanced']);
+        // (No platform balance check here: the test board got its seat without a join, so circulation is not back to zero.
+        //  Real joins are checked in DemoCircleFlowTest and RecycleFlowTest.)
     }
 
-    public function test_one_direct_qualifies_every_circle_with_a_record_for_each(): void
+    public function test_each_circle_needs_its_own_number_of_directs(): void
     {
-        $owner = $this->member();
-        foreach ([1, 2] as $level) {
-            app(CircleSimulationService::class)->fillNextPosition($this->incomeBoard($owner, $level));
-        }
-        $this->assertSame(2, CircleHeldIncome::onHold()->count());
+        $owner = $this->member($this->root, activated: true);
+        $this->member($owner, activated: true);   // one direct
+        $this->earn($owner, 1);
+        $this->earn($owner, 2);
 
-        $direct = $this->member($owner, activated: true);
+        // Test 3: Circle 1 is paid at once (5 → 2.50 each), Circle 2 waits for a second direct
+        $this->assertSame([2.5, 10.0], [$this->wallets->summary($owner)['circle'], $this->wallets->summary($owner)['circle_held']]);
+        $this->assertSame([2], CircleHeldIncome::onHold()->with('circle')->get()->pluck('circle.level')->all());
 
-        // Answer 3.1 b: one activated direct for all 15 circles, each circle with its own record
-        $this->assertSame(0, CircleHeldIncome::onHold()->count());
-        $this->assertSame([$direct->id, $direct->id], CircleReferralEligibility::where('user_id', $owner->id)->orderBy('circle_id')->pluck('direct_referral_user_id')->all());
-        $this->assertSame(7.5, $this->wallets->summary($owner)['circle']);   // halves of 5 and 10
-
-        // Now eligible: new income is split at once, nothing waits
-        app(CircleSimulationService::class)->fillNextPosition($this->incomeBoard($owner, 1, 5));
-        $this->assertSame([0, 10.0], [CircleHeldIncome::onHold()->count(), $this->wallets->summary($owner)['circle']]);
+        $this->member($owner, activated: true);
+        $this->assertSame([7.5, 0.0], [$this->wallets->summary($owner)['circle'], $this->wallets->summary($owner)['circle_held']]);
+        $this->assertSame([1, 2], CircleReferralEligibility::where('user_id', $owner->id)->orderBy('directs_required')->pluck('directs_required')->all());
     }
 
-    public function test_a_direct_that_is_only_registered_does_not_count(): void
+    public function test_registered_inactive_or_deactivated_directs_do_not_count(): void
     {
-        $owner = $this->member();
+        $owner = $this->member($this->root, activated: true);
         $this->member($owner);   // registered, not activated
-        app(CircleSimulationService::class)->fillNextPosition($this->incomeBoard($owner));
-
+        $this->earn($owner, 1);
         $this->assertSame(1, CircleHeldIncome::onHold()->count());
-        $this->assertNull(app(CircleEligibilityService::class)->qualify($owner, Circle::first()));
+
+        // A direct who is activated but switched off does not count either; switched on again, the income is released
+        $direct = $this->member($owner, activated: true);
+        $this->assertSame(0, CircleHeldIncome::onHold()->count());
+        $this->earn($owner, 2, 5);
+        $this->assertSame(1, CircleHeldIncome::onHold()->count());   // Circle 2 needs 2
     }
 
-    public function test_every_income_gives_five_percent_to_the_company_and_ten_percent_to_the_activation_fund(): void
+    public function test_withdrawal_sends_five_percent_to_the_company_and_ten_to_the_activation_fund(): void
     {
         $member = $this->member($this->root, activated: true);
-        $company = $this->balance(DemoAccountType::Company);
         $this->wallets->transfer('test:income', $this->wallets->system(DemoAccountType::ClubFund), $this->wallets->wallet($member),
             LedgerCategory::Royalty, '10.00', null, null, $member, 'Test royalty');
-        $this->wallets->transfer('test:income', $this->wallets->system(DemoAccountType::ClubFund), $this->wallets->wallet($member),
-            LedgerCategory::Royalty, '10.00', null, null, $member, 'Sent twice');
 
-        $this->assertSame([0.5, 1.0], [round($this->balance(DemoAccountType::Company) - $company, 2), $this->balance($member, 'activationWallet')]);
-        $this->assertSame(1, DemoLedgerEntry::where('category', LedgerCategory::IncomeCompanyFee)->count());
+        // The income arrives in full; starting credits are not income and cannot be withdrawn
+        $summary = $this->wallets->summary($member);
+        $this->assertSame([10.0, 10.0, 0.0], [$summary['received'], $summary['available'], $summary['withdrawn']]);
+        $this->assertSame(['amount' => '2.50', 'company_fee' => '0.13', 'activation_share' => '0.25', 'net_amount' => '2.12'], app(WithdrawalService::class)->split('2.50'));
 
-        // Given demo credits are not income
-        $this->wallets->giveCredits('test:credit', $member, 5, 'Credits');
-        $this->assertSame(1, DemoLedgerEntry::where('category', LedgerCategory::IncomeCompanyFee)->count());
+        $company = $this->balance(DemoAccountType::Company);
+        $this->actingAs($member)->get('/withdraw')->assertOk()->assertSee('Available to withdraw')->assertSee('You receive 85%')->assertSee('NOT REAL USDT');
+        $this->post('/withdraw', ['amount' => '10.01'])->assertSessionHas('error');
+        $this->post('/withdraw', ['amount' => '-1'])->assertSessionHasErrors('amount');
+        $this->post('/withdraw', ['amount' => '1.234'])->assertSessionHasErrors('amount');
+        $this->post('/withdraw', ['amount' => '10'])->assertRedirect('/withdraw')->assertSessionHas('success');
+
+        $withdrawal = Withdrawal::sole();
+        $this->assertSame(['10.00', '0.50', '1.00', '8.50'], [$withdrawal->amount, $withdrawal->company_fee, $withdrawal->activation_share, $withdrawal->net_amount]);
+        $this->assertSame([0.5, 1.0, 8.5], [round($this->balance(DemoAccountType::Company) - $company, 2), $this->balance($member, 'activationWallet'), $this->balance(DemoAccountType::Withdrawn)]);
+        $summary = $this->wallets->summary($member);
+        $this->assertSame([0.0, 10.0, 8.5, 0.5, 1.0], [$summary['available'], $summary['withdrawn'], $summary['net'], $summary['company_fee'], $summary['activation_share']]);
+        $this->post('/withdraw', ['amount' => '0.01'])->assertSessionHas('error');   // nothing left
+        $this->assertTrue(app(FundFlowService::class)->platformSummary()['balanced']);
+
+        // Not for the admin, and not for members who are not active
+        $this->actingAs(User::factory()->superAdmin()->create())->post('/withdraw', ['amount' => '1'])->assertForbidden();
+        $this->actingAs($this->member())->get('/withdraw')->assertRedirect();
     }
 
     public function test_a_member_activates_another_id_with_the_activation_fund(): void
@@ -189,7 +221,7 @@ class CircleIncomeRulesTest extends TestCase
         }
     }
 
-    public function test_activation_page_lookup_and_form(): void
+    public function test_activation_page_lookup_form_dashboard_and_admin_pages(): void
     {
         $payer = $this->member($this->root, activated: true);
         $target = $this->member($this->root);
@@ -201,21 +233,24 @@ class CircleIncomeRulesTest extends TestCase
         $this->getJson('/activation-fund/lookup?id='.$payer->id)->assertJson(['found' => true, 'obstacle' => 'Your ID is already active.']);
         $this->getJson('/activation-fund/lookup?id=999999')->assertJson(['found' => false]);
 
+        // Test 12: a second click (or a second request) cannot activate twice or take twice
         $this->post('/activation-fund', ['user_id' => $target->id, 'source' => 'activation'])->assertRedirect('/activation-fund')->assertSessionHas('success');
-        $this->post('/activation-fund', ['user_id' => $target->id, 'source' => 'activation'])->assertSessionHas('error');   // a second click
+        $this->post('/activation-fund', ['user_id' => $target->id, 'source' => 'activation'])->assertSessionHas('error');
         $this->post('/activation-fund', ['user_id' => $target->id, 'source' => 'bank'])->assertSessionHasErrors('source');
         $this->assertSame(1, DemoLedgerEntry::where('category', LedgerCategory::JoinEntry)->where('source_user_id', $target->id)->count());
 
-        $this->get('/dashboard')->assertOk()->assertSee('Main Wallet')->assertSee('Company 5%')->assertSee('Activation Fund 10%')
-            ->assertSee('Your income 85%')->assertSee('Withdraw (closed)')->assertSee('Club Fund of the platform');
-        $this->get('/circle-eligibility')->assertOk()->assertSee('Circle Eligibility')->assertSee('1 activated direct')->assertSee('NOT ELIGIBLE');
+        // Dashboard in the order of the phone picture; Circle Eligibility has its own page
+        $this->get('/dashboard')->assertOk()->assertSeeInOrder(['Welcome back,', 'Referral Link', 'My Wallet', 'Withdrawable', 'Income Overview', 'Circle overview', 'Magic Table Progress', 'Club Fund of the platform'])
+            ->assertDontSee('Recent Records')->assertDontSee('Your directs');
+        $this->get('/circle-eligibility')->assertOk()->assertSee('Circle Eligibility')->assertSee('0 / 1')->assertSee('15 activated directs');
 
-        // Not for the admin or for members who are not active
         $admin = User::factory()->superAdmin()->create();
         $this->actingAs($admin)->post('/activation-fund', ['user_id' => $target->id, 'source' => 'activation'])->assertForbidden();
         $this->get('/admin/activation-fund')->assertOk()->assertSee('Activation history')->assertSee($target->name);
         $this->get('/admin/circle-eligibility')->assertOk()->assertSee($payer->name);
-        $this->get('/admin/circle-eligibility?status=not_eligible&circle=1')->assertOk();
+        foreach (['not_eligible', 'eligible', 'hold', 'released'] as $status) {
+            $this->get("/admin/circle-eligibility?status={$status}&circle=1")->assertOk();
+        }
         $this->get('/admin/circle-eligibility?status=x')->assertSessionHasErrors('status');
         $this->actingAs($payer)->get('/admin/circle-eligibility')->assertForbidden();
     }

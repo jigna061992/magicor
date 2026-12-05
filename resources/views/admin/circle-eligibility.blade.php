@@ -13,7 +13,7 @@ $tones = [
     <x-slot name="title">{{ __('Circle Eligibility') }}</x-slot>
 
     <x-slot name="header">
-        <x-hero :title="__('Circle Eligibility')" :subtitle="__('Circle income needs one activated direct referral. Until then it is held; then half goes to the member and half to the Club Fund.')" />
+        <x-hero :title="__('Circle Eligibility')" :subtitle="__('Circle N income needs N activated direct referrals. Until then it is held; then half goes to the member and half to the Club Fund.')" />
     </x-slot>
 
     <x-demo-credits-notice class="mb-4" />
@@ -53,14 +53,14 @@ $tones = [
             <div class="magic-scroll overflow-x-auto border-t border-white/10">
                 <table class="w-full min-w-[1080px] text-left text-sm">
                     <thead class="bg-white/5 text-xs font-bold uppercase tracking-wide">
-                        <tr>@foreach ([__('Member'), __('Circle'), __('Direct referral'), __('Status'), __('Held'), __('Released'), __('Member income'), __('To Club Fund'), __('To Activation Fund'), __('Eligible since')] as $heading) <th scope="col" class="px-3 py-2.5 first:pl-6">{{ $heading }}</th> @endforeach</tr>
+                        <tr>@foreach ([__('Member'), __('Circle'), __('Directs'), __('Status'), __('Held'), __('Released'), __('Member income'), __('To Club Fund'), __('To Activation Fund'), __('Eligible since')] as $heading) <th scope="col" class="px-3 py-2.5 first:pl-6">{{ $heading }}</th> @endforeach</tr>
                     </thead>
                     <tbody class="divide-y divide-white/10">
                         @foreach ($rows as $row)
                             <tr>
                                 <td class="py-2 pl-6 pr-3"><a href="{{ route('admin.users.dashboard', $row->user_id) }}" class="font-semibold text-white hover:text-gold-300">{{ $row->name }}</a> <span class="text-mist-300">#{{ $row->user_id }}</span></td>
                                 <td class="whitespace-nowrap px-3 py-2 text-mist-100">{{ __('Circle :n', ['n' => $row->level]) }} · {{ number_format((float) $row->amount) }}</td>
-                                <td class="px-3 py-2 text-mist-100">{{ $row->direct ? $row->direct->name.' (#'.$row->direct->id.')' : '—' }}</td>
+                                <td class="px-3 py-2 tabular-nums text-mist-100">{{ min($row->directs, $row->level) }} / {{ $row->level }}@if ($row->direct) <span class="block text-xs text-mist-300">{{ __('completed by :name', ['name' => $row->direct->name]) }}</span>@endif</td>
                                 <td class="px-3 py-2"><span class="whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold {{ $tones[$row->status] }}">{{ $row->status }}</span></td>
                                 @foreach (['held', 'released', 'income', 'club', 'activation'] as $key) <td class="px-3 py-2 tabular-nums text-white">{{ number_format($row->{$key}, 2) }}</td> @endforeach
                                 <td class="whitespace-nowrap px-3 py-2 text-mist-100">{{ $row->qualified_at?->format('d M Y') ?? '—' }}</td>

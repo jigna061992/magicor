@@ -16,7 +16,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="magic-app magic-sky logo-theme castle-theme {{ auth()->user()->isSuperAdmin() ? '' : 'member-panel' }} {{ request()->routeIs('dashboard', 'admin.dashboard', 'admin.users.dashboard') ? 'has-castle' : '' }} font-sans antialiased">
+    <body class="magic-app magic-sky logo-theme castle-theme {{ auth()->user()->isSuperAdmin() ? '' : 'member-panel' }} {{ request()->routeIs('admin.dashboard') ? 'has-castle' : '' }} font-sans antialiased">
         <x-magic-background />
 
         <div class="min-h-screen lg:flex">

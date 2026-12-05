@@ -19,7 +19,7 @@ class RegisterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        foreach (['email' => Str::lower(...), 'referral_code' => Str::upper(...)] as $field => $change) {
+        foreach (['username' => Str::lower(...), 'email' => Str::lower(...), 'wallet_address' => Str::lower(...), 'referral_code' => Str::upper(...)] as $field => $change) {
             if (is_string($this->input($field))) {
                 $this->merge([$field => $change(trim($this->input($field)))]);
             }
@@ -32,9 +32,12 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_.]+$/', Rule::unique(User::class)],
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            // MetaMask (BEP-20) address. Only saved: no signature and no transaction (SIMULATION ONLY)
+            'wallet_address' => ['required', 'string', 'regex:/^0x[a-f0-9]{40}$/', Rule::unique(User::class)],
             'referral_code' => ['bail', 'required', 'string', 'max:32', function (string $attribute, mixed $value, Closure $fail) {
                 if (! app(ReferralCodeService::class)->findSponsor($value)) {
                     $fail(__(ReferralCodeService::INVALID));
@@ -50,6 +53,10 @@ class RegisterRequest extends FormRequest
     {
         return [
             'email.unique' => __('This email is already registered. Please log in.'),
+            'username.unique' => __('This username is taken. Please choose another.'),
+            'username.regex' => __('Use only letters, numbers, dots and underscores.'),
+            'wallet_address.regex' => __('Enter a wallet address like 0x followed by 40 letters and numbers, or connect MetaMask.'),
+            'wallet_address.unique' => __('This wallet address is already registered.'),
             'referral_code.required' => __('A referral code is required to register.'),
         ];
     }
@@ -59,6 +66,6 @@ class RegisterRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['name' => __('full name'), 'email' => __('email address')];
+        return ['username' => __('username'), 'name' => __('full name'), 'email' => __('email address'), 'wallet_address' => __('wallet address')];
     }
 }

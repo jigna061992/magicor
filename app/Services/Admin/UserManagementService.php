@@ -66,6 +66,11 @@ class UserManagementService
 
             if ($user->is_active) {
                 $this->placements->placeWaiting();
+
+                // An active direct again: circle income of the sponsor that waited for it may be released (client 2026-12-05)
+                if ($user->sponsor_id && $user->isActivated()) {
+                    app(\App\Services\Circle\CircleEligibilityService::class)->releaseFor($user->sponsor);
+                }
             }
 
             return $user;

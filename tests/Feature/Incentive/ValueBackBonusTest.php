@@ -136,8 +136,7 @@ class ValueBackBonusTest extends TestCase
 
         $this->assertSame('100.00', app(DirectReferralIncentiveService::class)->distribute()->inflow_amount);
         $summary = app(DemoWalletService::class)->summary($sponsor);
-        // Each income separately: 2.50 gives 0.13 + 0.25, 10.00 gives 0.50 + 1.00 (5% Company, 10% Activation Fund)
-        $this->assertEquals([2.5, 10, 0, 12.5, 0.63, 1.25, 10.62], [$summary['value_back'], $summary['referral'], $summary['other'], $summary['received'], $summary['company_fee'], $summary['activation_share'], $summary['balance']]);
+        $this->assertEquals([2.5, 10, 0, 12.5], [$summary['value_back'], $summary['referral'], $summary['other'], $summary['balance']]);
         $this->assertTrue(app(FundFlowService::class)->platformSummary()['balanced']);
     }
 

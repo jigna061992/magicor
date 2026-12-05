@@ -99,7 +99,7 @@ class DemoCircleFlowTest extends TestCase
         $this->assertSame(5.0, $this->wallet($this->root)['circle']);     // root position 2: returned amount
 
         $this->joined($this->root, 'Member C');                          // root position 3: recycle, no sponsor → company
-        $this->assertSame(10.25, $this->company());   // + 5% of the returned amount (client 2026-12-05)
+        $this->assertSame(10.0, $this->company());
         $this->assertSame(1, $this->root->circleMemberships()->max('recycle_no'));
 
         $this->assertSame(1, $a->circleMemberships()->count());
@@ -115,7 +115,7 @@ class DemoCircleFlowTest extends TestCase
 
         $this->joined($this->root, 'M5');                                 // position 2: 5 + 5 pays for Circle 2
         $this->assertSame(0.0, $this->wallet($this->root)['held']);
-        $this->assertSame(20.25, $this->company());                       // join 5 + recycle 5 + Circle 2 entry 10: the root has no sponsor; + 5% of the returned 5
+        $this->assertSame(20.0, $this->company());                        // join 5 + recycle 5 + Circle 2 entry 10: the root has no sponsor
         $this->assertSame(5.0, $this->systems()['pending_rules']);       // only the first ID of Magic Table 1 (PBR-15)
         $this->assertTrue(CircleMembership::where('user_id', $this->root->id)->whereHas('circle', fn ($q) => $q->where('level', 2))->exists());
 
@@ -244,9 +244,9 @@ class DemoCircleFlowTest extends TestCase
         }
 
         $this->actingAs(User::factory()->superAdmin()->create())->get('/admin/company')->assertOk()
-            ->assertSee('No Sponsor 1 above MAGICOR Root')->assertSee('Position 3')->assertSee('Ledger balances')->assertSee('10.25');
+            ->assertSee('No Sponsor 1 above MAGICOR Root')->assertSee('Position 3')->assertSee('Ledger balances')->assertSee('10.00');
 
-        $this->actingAs($this->root)->get('/dashboard')->assertOk()->assertSee('Income Overview')->assertSee('Recent Transactions')->assertDontSee('ACTIVATE ID');
+        $this->actingAs($this->root)->get('/dashboard')->assertOk()->assertSee('Income Overview')->assertSee('My Wallet')->assertDontSee('Recent Records')->assertDontSee('ACTIVATE ID');
         $this->actingAs($this->member($this->root, 'New'))->get('/dashboard')->assertSee('ACTIVATE ID – 5 USDT (DEMO)')
             ->assertSee('You get your own Circle 1 board')->assertDontSee('is not active');
 

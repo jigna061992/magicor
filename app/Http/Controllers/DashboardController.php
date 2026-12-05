@@ -71,7 +71,6 @@ class DashboardController extends Controller
             'readOnly' => $readOnly,
             'wallet' => $this->wallets->summary($user),
             'referralLink' => $user->referral_code ? $this->codes->link($user) : null,
-            'records' => $this->wallets->history($user)->getCollection()->take(8),
             'activationFund' => $this->reports->activationFund($user),
             'clubFromBoards' => $this->reports->clubFundFromBoards($user),
             'clubFromBoardsTotal' => app(\App\Services\Wallet\FundFlowService::class)->memberTotals([$user->id])[$user->id]['club_fund'],

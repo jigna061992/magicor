@@ -14,6 +14,7 @@ enum DemoAccountType: string
     case Circulation = 'circulation';   // amounts moving with an ID during a join; always back to zero
     case Issuer = 'issuer';             // where demo join amounts come from
     case HeldIncome = 'held_income';    // circle income of members without an activated direct; belongs to nobody yet
+    case Withdrawn = 'withdrawn';       // what members withdrew in the demo; nothing real leaves the platform
     case ActivationWallet = 'activation_wallet'; // a member's own Activation Fund: pays for activating IDs (client 2026-12-05)
 
     public function label(): string
@@ -30,6 +31,7 @@ enum DemoAccountType: string
             self::Issuer => 'Demo join',
             self::HeldIncome => 'Held circle income',
             self::ActivationWallet => 'Activation Fund',
+            self::Withdrawn => 'Withdrawn (demo)',
         };
     }
 

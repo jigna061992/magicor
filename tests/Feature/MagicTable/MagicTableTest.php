@@ -105,8 +105,7 @@ class MagicTableTest extends TestCase
         $expected = [$this->fillers(0), $this->fillers(1), app(CompanyAccountService::class)->systemBalances()];
 
         // Back to before the module: no tables, the amounts still in the Magic Table account.
-        // The seats' own entries and the 5% / 10% taken from the table income
-        DemoLedgerEntry::whereNotNull('magic_table_position_id')->toBase()->delete();
+        DemoLedgerEntry::where('idempotency_key', 'like', 'table-%')->toBase()->delete();
         MagicTablePosition::query()->delete();
         MagicTable::query()->delete();
 
