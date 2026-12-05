@@ -1,0 +1,51 @@
+/* Moving wand behind the signed-in pages. See resources/views/components/magic-background.blade.php. */
+
+.magic-background {
+    position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    contain: strict;
+}
+.magic-background canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/*
+ * The centre of the wand's circle head sits exactly at the top left corner of .magic-wand.
+ * JavaScript moves and turns this point; without JavaScript or with reduced motion the wand rests top right.
+ */
+.magic-wand {
+    --wand: clamp(6rem, 11vw, 10.5rem);   /* width of the picture, 300 units */
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    transform: translate3d(82vw, 30vh, 0) rotate(48deg);
+    opacity: .8;
+    will-change: transform;
+}
+.magic-wand img {
+    position: absolute; width: var(--wand); height: auto; max-width: none;
+    left: calc(var(--wand) * -.5); top: calc(var(--wand) * -.5);   /* the circle's centre is at 150, 150 of 300 */
+    filter: drop-shadow(0 0 14px rgb(253 191 45 / .5));
+}
+
+/* Light around the head, and the star that flashes now and then. */
+.magic-wand::before {
+    content: ''; position: absolute; width: calc(var(--wand) * 3.6); aspect-ratio: 1; transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgb(255 205 105 / .3), rgb(141 71 234 / .24) 38%, transparent);
+}
+.magic-wand-star {
+    position: absolute; width: calc(var(--wand) * 1.3); aspect-ratio: 1; transform: translate(-50%, -50%);
+    background:
+        radial-gradient(closest-side, #fff 0 3%, rgb(255 236 170 / .85) 8%, transparent 26%),
+        radial-gradient(50% 2.2% at 50% 50%, #fff3cd, transparent),
+        radial-gradient(2.2% 50% at 50% 50%, #fff3cd, transparent);
+    animation: magic-star 7s ease-in-out infinite;
+}
+@keyframes magic-star {
+    0%, 100% { opacity: .55; scale: .75; }
+    46% { opacity: .6; scale: .8; }
+    52% { opacity: 1; scale: 1.25; rotate: 25deg; }
+    60% { opacity: .55; scale: .75; rotate: 0deg; }
+}
+
+/* On a phone the cards fill the screen, so the wand is smaller and quieter. */
+@media (max-width: 767px) { .magic-wand { opacity: .22; } }
+
+/* My Circles and Magic Tables: the text stands on the open sky, without a panel. */
+.magic-sky:has(.orb-cell) .magic-wand { opacity: .32; }
+@media (max-width: 767px) { .magic-sky:has(.orb-cell) .magic-background { display: none; } }

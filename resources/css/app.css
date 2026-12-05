@@ -1,0 +1,300 @@
+@import './magic-background.css';
+@import './logo-theme.css';
+@import './castle-theme.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { color-scheme: dark; scroll-behavior: smooth; }
+    body { @apply bg-night-950; }
+
+    /* Thin scrollbars in the theme colour instead of the grey ones. */
+    * { scrollbar-width: thin; scrollbar-color: rgb(141 71 234 / .6) transparent; }
+
+    ::selection { background: rgb(253 191 45 / .35); color: #fff; }
+
+    :where(a, button, summary, input, select):focus-visible {
+        @apply outline-none ring-2 ring-gold-300 ring-offset-2 ring-offset-night-900;
+    }
+
+    /* Form fields on the dark pages. The login fields have their own class (magic-input). */
+    .magic-app :where(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
+        @apply rounded-lg border-white/20 bg-night-950/60 text-white placeholder:text-mist-300/70;
+    }
+    .magic-app :where(input, select, textarea):focus { @apply border-gold-400 ring-1 ring-gold-400; }
+    .magic-app select option { @apply bg-night-900 text-white; }
+    .magic-app :where([type='checkbox']) { @apply border-white/30 bg-night-950/60 text-brand-600; }
+}
+
+@layer components {
+    /* ---- Sky of the signed-in pages ---- */
+    .magic-sky { @apply relative isolate text-mist-200; }
+    .magic-sky::before {
+        content: '';
+        position: fixed; inset: 0; z-index: -2;
+        background:
+            radial-gradient(50rem 32rem at 88% -12%, rgb(253 191 45 / .17), transparent 65%),
+            radial-gradient(45rem 35rem at 5% 105%, rgb(160 50 255 / .3), transparent 65%),
+            linear-gradient(160deg, #1b0536, #0e021d 55%, #190432);
+    }
+    /* Gold dust: one tile of dots that drifts by exactly its own height, so the loop has no jump. */
+    .magic-sky::after {
+        content: '';
+        position: fixed; inset: -420px 0 0; z-index: -1; pointer-events: none; opacity: .55;
+        background-image:
+            radial-gradient(1.6px 1.6px at 40px 60px, #ffd561, transparent),
+            radial-gradient(1.1px 1.1px at 190px 150px, #fff3cd, transparent),
+            radial-gradient(2px 2px at 310px 290px, rgb(253 191 45 / .8), transparent),
+            radial-gradient(1px 1px at 110px 340px, #e2cfff, transparent),
+            radial-gradient(1.3px 1.3px at 380px 40px, #ab75f6, transparent);
+        background-size: 420px 420px;
+        animation: magic-drift 60s linear infinite;
+    }
+
+    /* ---- Glass panels ---- */
+    .magic-panel {
+        border-radius: 1.25rem;
+        border: 1px solid rgb(253 191 45 / .2);
+        background: linear-gradient(150deg, rgb(96 24 176 / .95), rgb(66 12 130 / .96) 48%, rgb(100 24 178 / .95));
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / .09), 0 20px 45px -18px rgb(0 0 0 / .75);
+        transition: border-color .3s, box-shadow .3s;
+    }
+    .magic-panel:hover {
+        border-color: rgb(253 191 45 / .42);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 24px 55px -18px rgb(0 0 0 / .8), 0 0 34px -8px rgb(141 71 234 / .55);
+    }
+    /* A panel inside a panel stays quiet. */
+    .magic-panel .magic-panel, dialog.magic-panel:hover { box-shadow: none; }
+
+    /* ---- Dashboard: glowing gradient frame, avatar; phone tab bar ---- */
+    .magic-neon, .magic-raised { position: relative; border-radius: 1.25rem; transition: transform .35s, box-shadow .35s; }
+    .magic-neon {
+        background: linear-gradient(140deg, rgb(114 30 204 / .95), rgb(70 12 138 / .96) 50%, rgb(116 28 200 / .95));
+        box-shadow:
+            inset 0 2px 1px rgb(255 255 255 / .38), inset 0 -14px 24px -14px rgb(0 0 0 / .55),
+            0 5px 0 -1px #b57a0c, 0 8px 0 -2px #5c3a05,
+            0 16px 18px -8px rgb(0 0 0 / .6), 0 38px 46px -16px rgb(0 0 0 / .85), 0 22px 44px -10px rgb(160 60 255 / .5);
+    }
+
+    /* Large panels with tables and forms: the same frame and depth, but they do not jump under the mouse */
+    .magic-panel:has(> .magic-spin-border) {
+        position: relative; border: 0;
+        box-shadow:
+            inset 0 2px 1px rgb(255 255 255 / .34), 0 5px 0 -1px #b57a0c, 0 8px 0 -2px #5c3a05,
+            0 16px 18px -8px rgb(0 0 0 / .6), 0 38px 46px -16px rgb(0 0 0 / .85), 0 22px 44px -10px rgb(160 60 255 / .45);
+    }
+
+    /*
+     * The multi-colour line around a card: a ring cut out of this element, and a large colour wheel turning behind it.
+     * Only the wheel's transform moves, so the graphics chip does the work and nothing is repainted.
+     */
+    .magic-spin-border {
+        display: block; position: absolute; inset: 0; z-index: 1; padding: 2px; border-radius: inherit; overflow: hidden; pointer-events: none;
+        container-type: size;
+        mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    }
+    .magic-spin-border::before {
+        content: ''; position: absolute; left: 50%; top: 50%; width: 150cqmax; height: 150cqmax; margin: -75cqmax 0 0 -75cqmax; border-radius: 50%;
+        background: conic-gradient(#fff3cd, #fdbf2d 9%, #f2a30d 20%, #ff6a1a 32%, #d946ef 44%, #9333ea 52%, #fdbf2d 64%, #fff3cd 72%, #f2a30d 82%, #ff6a1a 92%, #fff3cd);
+        animation: magic-spin 8s linear var(--wait, 0s) infinite;
+        will-change: transform;
+    }
+    /* Wallet card: see-through glass that stands out from the page, with a lit top edge and a thick lower edge */
+    .magic-raised {
+        background: linear-gradient(140deg, rgb(122 34 218 / .93), rgb(64 10 130 / .91) 50%, rgb(124 32 212 / .93));
+        box-shadow:
+            inset 0 2px 1px rgb(255 255 255 / .46), inset 0 -16px 28px -14px rgb(0 0 0 / .55),
+            0 7px 0 -1px #b57a0c, 0 10px 0 -2px #5c3a05,
+            0 20px 22px -8px rgb(0 0 0 / .65), 0 48px 56px -18px rgb(0 0 0 / .9), 0 28px 60px -8px rgb(170 70 255 / .6), 0 0 26px -4px rgb(150 80 255 / .6);
+    }
+    @media (hover: hover) {
+        .magic-neon:hover {
+            transform: translateY(-4px);
+            box-shadow:
+                inset 0 2px 1px rgb(255 255 255 / .44), inset 0 -14px 24px -14px rgb(0 0 0 / .5),
+                0 7px 0 -1px #b57a0c, 0 10px 0 -2px #5c3a05,
+                0 22px 22px -8px rgb(0 0 0 / .6), 0 52px 58px -18px rgb(0 0 0 / .85), 0 30px 60px -8px rgb(170 70 255 / .65);
+        }
+        .magic-raised:hover {
+            transform: translateY(-5px);
+            box-shadow:
+                inset 0 2px 1px rgb(255 255 255 / .5), inset 0 -16px 28px -14px rgb(0 0 0 / .5),
+                0 8px 0 -1px #b57a0c, 0 11px 0 -2px #5c3a05,
+                0 26px 26px -8px rgb(0 0 0 / .65), 0 60px 64px -20px rgb(0 0 0 / .9), 0 36px 74px -6px rgb(180 80 255 / .7), 0 0 32px -2px rgb(160 90 255 / .7);
+        }
+    }
+
+    /* Animation in the wallet card: a little see-through, and every edge fades into the card */
+    .magic-wallet-art {
+        opacity: .82;
+        mask-image: linear-gradient(90deg, transparent, #000 34%), linear-gradient(transparent, #000 12%, #000 84%, transparent);
+        mask-composite: intersect;
+    }
+
+    .magic-tabbar {
+        padding-bottom: env(safe-area-inset-bottom);
+        border-top: 1px solid rgb(253 191 45 / .3); border-radius: 1.5rem 1.5rem 0 0;
+        background: #14032a; box-shadow: 0 -10px 30px rgb(0 0 0 / .5);
+    }
+    .magic-tab-active { background: linear-gradient(160deg, #8d47ea, #5f1cb1); box-shadow: inset 0 0 0 1.5px #fdbf2d, 0 0 18px rgb(141 71 234 / .7); }
+    .magic-avatar-glow { box-shadow: 0 0 0 3px #14032a, 0 0 0 5px #fdbf2d, 0 0 24px rgb(141 71 234 / .9); }
+    [x-cloak] { display: none !important; }
+
+    /* Laravel's page numbers in the colours of the site */
+    .magic-app nav[role='navigation'] p { @apply text-mist-100; }
+    .magic-app nav[role='navigation'] :where(a, span[aria-disabled] > span, span[aria-current] > span, div > span.inline-flex.px-4) { @apply border-white/25 bg-night-950/60 text-white; }
+    .magic-app nav[role='navigation'] a:hover { @apply bg-white/15 text-white; }
+    .magic-app nav[role='navigation'] span[aria-current] > span { @apply bg-gold-400 font-bold text-brand-950; }
+    .magic-app nav[role='navigation'] span[aria-disabled] > span { @apply text-mist-300; }
+
+    /* A scrollbar that stays visible, so it is clear that a wide table goes on */
+    .magic-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+    .magic-scroll::-webkit-scrollbar { height: 12px; }
+    .magic-scroll::-webkit-scrollbar-track { margin-inline: .9rem; background: rgb(6 14 36 / .55); border-radius: 99px; }
+    .magic-panel:has(> .magic-scroll:last-child) { padding-bottom: .7rem; }   /* clear of the round corners of the card */
+    .magic-scroll::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #fdbf2d, #ffd561); border: 3px solid transparent; background-clip: padding-box; border-radius: 99px; }
+
+    /* ---- Sidebar and top bar ---- */
+    .magic-bar { background: #14032a; }
+
+    .magic-link { @apply relative flex items-center gap-3.5 rounded-xl px-4 py-2.5 text-[15px] font-medium text-mist-200 transition; }
+    .magic-link:hover { @apply bg-white/5 text-white; }
+    .magic-link:hover svg { @apply text-gold-300; filter: drop-shadow(0 0 6px rgb(253 191 45 / .8)); }
+    .magic-link[aria-current='page'] {
+        @apply text-white;
+        background: linear-gradient(90deg, #7427d2, rgb(116 39 210 / .35));
+        box-shadow: inset 0 0 0 1px rgb(253 191 45 / .35);
+    }
+    .magic-link[aria-current='page'] svg { @apply text-gold-300; }
+
+    /* ---- Headings ---- */
+    .magic-title {
+        @apply bg-clip-text text-transparent;
+        background-image: linear-gradient(90deg, #c9a4ff, #ffe594 55%, #fdbf2d);
+    }
+
+    /* The logo with two light rings turning around it. */
+    .magic-emblem { @apply relative grid shrink-0 place-items-center; }
+    .magic-emblem::before, .magic-emblem::after { content: ''; position: absolute; border-radius: 50%; }
+    .magic-emblem::before {
+        inset: -9%;
+        background: conic-gradient(from 0deg, transparent 0 55%, #fdbf2d 85%, #fff3cd 99%, transparent);
+        mask: radial-gradient(closest-side, transparent 96%, #000 97%);
+        animation: magic-spin 9s linear infinite;
+    }
+    .magic-emblem::after {
+        inset: -17%;
+        background: conic-gradient(from 180deg, transparent 0 65%, #8d47ea 90%, #e2cfff 99%, transparent);
+        mask: radial-gradient(closest-side, transparent 98%, #000 98.5%);
+        animation: magic-spin 15s linear infinite reverse;
+    }
+
+    /* ---- Circle board: a disc with three seats on its ring ---- */
+    .orb { --orb: var(--orb-size, 15rem); --tone: #8d47ea; position: relative; width: var(--orb); height: var(--orb); max-width: 100%; margin-inline: auto; }
+    .orb-ring {
+        position: absolute; inset: 13%; border-radius: 50%;
+        background: conic-gradient(from 0deg, var(--tone), #fdbf2d 20%, var(--tone) 40%, transparent 55%, var(--tone) 70%, #fff3cd 90%, var(--tone));
+        mask: radial-gradient(closest-side, transparent 92%, #000 93%);
+        filter: drop-shadow(0 0 8px var(--tone));
+    }
+    .orb-track { position: absolute; inset: 13%; border-radius: 50%; border: 2px solid rgb(255 255 255 / .16); }
+    .orb-disc {
+        position: absolute; inset: 21%; border-radius: 50%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff;
+        background: radial-gradient(circle at 34% 24%, rgb(255 255 255 / .4), transparent 34%), radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tone) 82%, #000), #0d0a2e 98%);
+        box-shadow: inset 0 -10px 24px rgb(0 0 0 / .55), inset 0 2px 4px rgb(255 255 255 / .3), 0 16px 30px -10px rgb(0 0 0 / .8);
+    }
+    .orb-seat {
+        position: absolute; width: 19%; height: 19%; border-radius: 50%; transform: translate(-50%, -50%);
+        display: grid; place-items: center; font-weight: 700; font-size: calc(var(--orb) * .065);
+        border: 2px dashed rgb(211 205 240 / .6); background: #110d38; color: #d3cdf0;
+    }
+    .orb-seat[data-state='filled'] {
+        border: 2px solid #fff3cd; color: #210845;
+        background: radial-gradient(circle at 32% 26%, #fff8e0, #fdbf2d 48%, #c67905);
+        box-shadow: 0 0 18px rgb(253 191 45 / .65), inset 0 -3px 6px rgb(120 60 0 / .4);
+    }
+    .orb-seat[data-state='next'] { border: 2px solid #ffd561; color: #ffe594; box-shadow: 0 0 14px rgb(253 191 45 / .4); }
+    /* Only transform and opacity move, so the pulse costs almost nothing. */
+    .orb-seat[data-state='next']::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #fdbf2d; animation: magic-pulse 2.4s ease-out infinite; }
+    .orb-seat[data-state='pending'] { border: 2px solid #fda4af; color: #fecdd3; }
+    .orb[data-started='1'] .orb-ring { animation: magic-spin 12s linear infinite; }
+    .orb[data-started='0'] .orb-ring { display: none; }
+    .orb[data-started='0'] .orb-disc { filter: saturate(.55) brightness(.82); }
+    .orb[data-done='1'] .orb-ring { animation: none; background: linear-gradient(160deg, #6ee7b7, #10b981); filter: drop-shadow(0 0 8px #10b981); }
+
+    /* Phones: two small cards per row. Each state has its own frame. */
+    @media (max-width: 767px) {
+        .orb-compact { --orb: 8.25rem; }   /* ring: 98px */
+        .orb-compact .orb-seat { width: 1.6rem; height: 1.6rem; font-size: .75rem; }
+        .orb-cell { gap: .35rem; padding: .25rem .6rem .6rem; border-radius: 1rem; border: 1px dashed rgb(255 255 255 / .2); background: linear-gradient(150deg, rgb(82 18 152 / .85), rgb(56 10 110 / .85)); }
+        .orb-cell[data-state='active'] { border: 1px solid rgb(253 191 45 / .65); background: linear-gradient(150deg, #7a22d8, #4a0f92); box-shadow: 0 0 18px -4px rgb(141 71 234 / .8); }
+        .orb-cell[data-state='done'] { border: 1px solid rgb(16 185 129 / .65); background: linear-gradient(165deg, #0b6b50, #3a1178); }
+    }
+    .orb-cell { transition: transform .35s; }
+    @media (hover: hover) and (min-width: 768px) { .orb-cell:hover { transform: translateY(-5px); } }
+    .orb-cell:hover .orb-disc { box-shadow: inset 0 -10px 24px rgb(0 0 0 / .5), inset 0 2px 4px rgb(255 255 255 / .4), 0 0 42px -4px var(--tone); }
+    .orb-cell .orb { transition: transform .5s; }
+
+    /* ---- Login, register and home: night-sky scene ---- */
+    .magic-scene {
+        background: linear-gradient(90deg, rgb(4 4 26 / .5), rgb(4 4 26 / .1) 55%, rgb(4 4 26 / .35)), url('/images/magicor-scene.svg') center bottom / cover no-repeat fixed #07061f;
+    }
+
+    /* Glowing gradient border around translucent glass. */
+    .magic-card {
+        border: 1px solid transparent;
+        border-radius: 1.75rem;
+        background:
+            linear-gradient(160deg, rgb(30 24 84 / .93), rgb(17 11 46 / .95) 60%, rgb(38 14 62 / .93)) padding-box,
+            linear-gradient(160deg, #a66bff, #7427d2 45%, #fdbf2d) border-box;
+        box-shadow: 0 0 45px rgb(110 70 255 / .28), 0 24px 60px rgb(0 0 0 / .45);
+    }
+
+    .magic-button {
+        @apply inline-flex items-center justify-center gap-2.5 rounded-2xl px-5 font-semibold text-white transition;
+        @apply disabled:cursor-not-allowed disabled:opacity-60;
+        border: 1px solid #fdbf2d;
+        background: linear-gradient(90deg, #5f1cb1, #8d47ea 50%, #5f1cb1);
+        box-shadow: 0 8px 30px rgb(124 58 237 / .45);
+    }
+    .magic-button:not(:disabled):hover { filter: brightness(1.12); box-shadow: 0 8px 34px rgb(124 58 237 / .6), 0 0 22px rgb(253 191 45 / .35); }
+
+    /* On the purple cards an action is gold, like the arrows of the logo. */
+    .magic-app .magic-button { color: #210845; border-color: #fff3cd; background: linear-gradient(180deg, #ffd561, #fdbf2d 55%, #f2a30d); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+
+    .magic-input {
+        @apply h-12 w-full rounded-xl border border-indigo-300/25 bg-[#0b0826]/80 pl-11 pr-4 text-base font-medium text-white placeholder:text-indigo-200/40;
+        @apply focus:border-violet-400 focus:ring-1 focus:ring-violet-400 read-only:text-indigo-100;
+    }
+
+    /* ---- Intro ---- */
+    .magic-intro { --hole: 0px; display: none; position: fixed; inset: 0; z-index: 100; overflow: hidden; }
+    .intro-on .magic-intro { display: block; }
+    .intro-on body { overflow: hidden; }
+    .magic-intro-sky {
+        position: absolute; inset: 0;
+        background:
+            radial-gradient(1.4px 1.4px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 78% 14%, #fff3cd, transparent), radial-gradient(1.6px 1.6px at 64% 78%, #e2cfff, transparent),
+            radial-gradient(1px 1px at 28% 68%, #fff, transparent), radial-gradient(1.2px 1.2px at 90% 56%, #fff, transparent), radial-gradient(1px 1px at 44% 10%, #ffd561, transparent), radial-gradient(1.3px 1.3px at 6% 88%, #fff, transparent),
+            radial-gradient(circle at 50% 50%, #34167a 0, #140d42 36%, #07061f 72%);
+        mask: radial-gradient(circle at 50% 50%, transparent calc(var(--hole) - 24px), #000 var(--hole));
+    }
+    .magic-intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .magic-intro-logo { position: absolute; left: 50%; top: 50%; opacity: 0; filter: drop-shadow(0 0 30px rgb(253 191 45 / .6)); }
+    .magic-intro-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); overflow: visible; display: none; }
+    .magic-intro-skip {
+        @apply absolute bottom-7 right-7 rounded-full border border-gold-400/60 bg-night-950/70 px-5 py-2.5 text-sm font-semibold text-gold-200 hover:bg-night-800 hover:text-white;
+    }
+
+    @keyframes magic-spin { to { transform: rotate(360deg); } }
+    @keyframes magic-drift { to { transform: translateY(420px); } }
+    @keyframes magic-pulse { from { transform: scale(1); opacity: .9; } 70%, to { transform: scale(1.45); opacity: 0; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .orb-cell:hover { transform: none; }
+}

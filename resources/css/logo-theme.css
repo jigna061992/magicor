@@ -1,0 +1,96 @@
+/*
+ * Colours of all signed-in pages, admin and members, from the client's red logo (2026-12-04):
+ * crimson on the left, violet on the right, dark maroon cards in a gold ring.
+ * Scoped to the body class logo-theme, so login and home page keep their own look. Shapes and sizes are in app.css.
+ */
+.logo-theme.magic-sky { background: #1c0334; }
+.logo-theme.magic-sky::before {
+    background:
+        radial-gradient(44rem 28rem at 100% 0%, rgb(168 10 34 / .62), transparent 72%),
+        radial-gradient(38rem 26rem at 0% 100%, rgb(150 8 34 / .5), transparent 72%),
+        radial-gradient(40rem 30rem at 40% 30%, rgb(92 24 180 / .3), transparent 72%),
+        linear-gradient(150deg, #24063f, #170230 55%, #2c0530);
+}
+
+/* ---- Sidebar and bars ---- */
+.logo-theme .magic-bar { background: linear-gradient(90deg, #32040e, #1d0320 60%, #1c0742); border-color: rgb(253 191 45 / .45); }
+.logo-theme aside.magic-bar { background: radial-gradient(20rem 16rem at 0% 100%, rgb(150 8 34 / .6), transparent 75%), linear-gradient(170deg, #32104c, #290a42 60%, #30082f); }
+.logo-theme aside .magic-link { color: #f3e6ff; }
+.logo-theme aside .magic-link svg { color: #ffd561; }
+.logo-theme aside .magic-link[aria-current='page'] {
+    color: #ffe27a; font-weight: 700;
+    background: linear-gradient(100deg, rgb(255 255 255 / .12), rgb(255 255 255 / .3));
+    box-shadow: inset 0 0 0 1.5px #f2b640, 0 0 18px rgb(253 191 45 / .35);
+}
+.logo-theme aside .magic-link[aria-current='page'] svg { color: #fdbf2d; }
+.logo-theme .magic-title { background-image: linear-gradient(90deg, #fff3cd, #fdbf2d 55%, #ff9a1f); }
+.logo-theme .magic-tabbar { background: linear-gradient(90deg, #32040e, #1d0320 55%, #1c0742); border-top-color: rgb(253 191 45 / .7); }
+.logo-theme .magic-tab-active { color: #2b0408; background: linear-gradient(160deg, #ffe27a, #f2a30d); box-shadow: 0 0 16px rgb(253 191 45 / .5); }
+
+/* ---- Large cards: plum in a thin gold frame with four glints ---- */
+.logo-theme :is(.magic-neon, .magic-panel) { background: linear-gradient(150deg, rgb(58 20 84 / .96), rgb(42 12 64 / .97) 50%, rgb(54 12 62 / .96)); }
+.logo-theme :is(.magic-neon, .magic-panel:has(> .magic-spin-border)) { box-shadow: 0 0 22px -4px rgb(255 170 60 / .45), 0 18px 34px -14px rgb(0 0 0 / .85); }
+.logo-theme .magic-panel .magic-panel { box-shadow: none; }
+.logo-theme dialog.magic-panel { background: linear-gradient(150deg, #3a1454, #2a0c40); }
+@media (hover: hover) { .logo-theme .magic-neon:hover { box-shadow: 0 0 34px -2px rgb(255 180 70 / .65), 0 26px 42px -14px rgb(0 0 0 / .85); } }
+.logo-theme .magic-spin-border::before { background: conic-gradient(#c98a1c, #f2b640 14%, #fff8dc 18%, #f2b640 22%, #b87408 40%, #f2b640 47%, #fff8dc 50%, #f2b640 53%, #c98a1c 72%, #fff3cd 78%, #e0a02a 84%, #c98a1c); }
+/* Light where the frame catches it: top, bottom, left and right. Decoration only. */
+.logo-theme :is(.magic-neon, .gem)::after {
+    content: ''; position: absolute; inset: -9px; z-index: 2; pointer-events: none;
+    background:
+        radial-gradient(closest-side, #fffbe6, rgb(255 190 70 / .75) 30%, transparent) 50% 0 / var(--glint, 8rem) 18px no-repeat,
+        radial-gradient(closest-side, #fffbe6, rgb(255 150 50 / .65) 30%, transparent) 50% 100% / var(--glint, 8rem) 18px no-repeat;
+    opacity: .85;
+}
+
+/* ---- Small cards with a number: gold, or crimson to violet, in a thick gold frame ---- */
+.logo-theme .gem {
+    --glint: 4.5rem; --face: linear-gradient(130deg, #d90f1c, #a80f3c 42%, #4a14ae); --ink: #fff; --mark: #ffe27a;
+    position: relative; color: var(--ink); border: 5px solid transparent; border-radius: 1.1rem;
+    background: var(--face) padding-box, linear-gradient(160deg, #fff0a8, #f2b22a 22%, #b87408 48%, #ffd85e 70%, #a86404) border-box;
+    box-shadow: inset 0 0 0 1.5px rgb(255 240 170 / .8), inset 0 0 14px rgb(0 0 0 / .25), 0 0 18px -2px rgb(255 160 50 / .55), 0 14px 24px -12px rgb(0 0 0 / .85);
+}
+.logo-theme :is(.gem:nth-child(3n), a:nth-child(3n) > .gem) { --face: linear-gradient(40deg, #d90f1c, #8f1466 48%, #4a14ae); --ink: #fff; --mark: #ffe27a; }
+.logo-theme .gem :is(p, span:not([class*='bg-'])) { color: var(--ink); }
+.logo-theme .gem > svg { color: var(--mark); }
+.logo-theme .gem > .magic-spin-border { display: none; }
+@media (hover: hover) { .logo-theme .gem:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1.5px rgb(255 240 170 / .9), 0 0 30px 0 rgb(255 180 70 / .75), 0 22px 32px -12px rgb(0 0 0 / .85); } }
+@media (max-width: 767px) { .logo-theme .gem { border-width: 4px; } }
+
+/* Wallet card */
+.logo-theme .magic-raised {
+    border: 5px solid transparent;
+    background: linear-gradient(110deg, #3a1454, #5c0c3c 45%, #8f0c20) padding-box, linear-gradient(160deg, #fff0a8, #f2b22a 22%, #b87408 48%, #ffd85e 70%, #a86404) border-box;
+    box-shadow: inset 0 0 0 1.5px rgb(255 240 170 / .7), 0 0 28px -2px rgb(255 160 50 / .55), 0 22px 36px -14px rgb(0 0 0 / .85);
+}
+.logo-theme .magic-raised > .magic-spin-border { display: none; }
+.logo-theme thead { color: #ffd561; }
+.logo-theme thead :is(th, tr) { color: inherit; }
+.logo-theme .magic-avatar-glow { box-shadow: 0 0 0 3px #2b0408, 0 0 0 5px #fdbf2d, 0 0 24px 2px rgb(255 110 40 / .6); }
+@media (max-width: 767px) {
+    .logo-theme .orb-cell[data-state] { background: linear-gradient(150deg, #3a1454, #2a0c40); border: 1.5px solid #e0a02a; }
+    .logo-theme .orb-cell[data-state='active'] { background: linear-gradient(130deg, #b80f20, #8a1048 45%, #4a14ae); }
+}
+
+/* ---- Admin dashboard ---- */
+.logo-theme .neon-banner { position: relative; overflow: hidden; border-radius: 1.25rem; background: linear-gradient(95deg, #3a1454, #5c0c34 48%, #8f0c20); box-shadow: 0 0 22px -4px rgb(255 170 60 / .5); }
+.logo-theme .neon-banner-art {
+    position: absolute; right: 0; top: 0; height: 100%; width: min(72%, 46rem); object-fit: cover; object-position: 62% 50%;
+    mask-image: linear-gradient(90deg, transparent, #000 42%);
+}
+@media (max-width: 767px) { .logo-theme .neon-banner-art { width: 62%; opacity: .5; } }
+
+.logo-theme .neon-action {
+    display: flex; align-items: center; gap: 1rem; min-height: 3.25rem; padding: .4rem 1.1rem .4rem .8rem; border-radius: 1.1rem; color: #fff; font-weight: 600;
+    border: 1px solid rgb(253 191 45 / .75); background: linear-gradient(100deg, #96101f, #5a0a3a 50%, #431795);
+    transition: filter .2s, box-shadow .2s;
+}
+.logo-theme .neon-action:hover { filter: brightness(1.2); box-shadow: 0 0 16px rgb(255 140 50 / .6); }
+
+/* Colourful icons (components/color-icon): a gold badge; the white edge keeps gold and orange icons visible on it */
+.color-icon {
+    display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%;
+    background: radial-gradient(circle at 35% 25%, #fff3b0, #ffd23f 42%, #e89c12 85%);
+    box-shadow: inset 0 0 0 1.5px rgb(255 248 205 / .85), 0 0 0 2px #a86404, 0 4px 10px rgb(0 0 0 / .45);
+}
+.color-icon > svg { width: 70%; height: 70%; filter: drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px #fff) drop-shadow(0 1px 1px rgb(90 40 0 / .5)); }

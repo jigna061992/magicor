@@ -1,0 +1,175 @@
+/*
+ * All signed-in pages, admin and members, after the client's dashboard picture of 2026-12-04: deep indigo, violet and gold light, castle, hat and trophy.
+ * Body class castle-theme (layouts/app.blade.php). It builds on logo-theme.css.
+ */
+.logo-theme.castle-theme.magic-sky { background: #0b0322; }
+.logo-theme.castle-theme.magic-sky::before {
+    background:
+        radial-gradient(46rem 26rem at 100% 0%, rgb(110 24 200 / .42), transparent 72%),
+        radial-gradient(40rem 28rem at 20% 100%, rgb(96 20 180 / .3), transparent 72%),
+        linear-gradient(160deg, #10052e, #0a021f 60%, #13052f);
+}
+
+/* ---- Top bar ---- */
+.logo-theme.castle-theme .magic-bar { background: #10052c; border-color: rgb(146 78 232 / .35); }
+.logo-theme.castle-theme [data-top-bar] { transition: background-color .25s, border-color .25s; }
+.logo-theme.castle-theme.has-castle:not(.is-scrolled) [data-top-bar] { background: transparent; border-color: transparent; }
+.castle-theme [data-top-bar] .text-amber-300 { background: #2a0d55; }
+.castle-theme .top-search.top-search {
+    width: clamp(13rem, 32vw, 27rem); height: 2.9rem; padding: 0 1.25rem 0 3rem; border-radius: 99px; color: #fff; font-size: .95rem;
+    border: 1px solid rgb(146 78 232 / .55); background: rgb(22 8 54 / .8);
+}
+.top-search::placeholder { color: #cfc2ee; }
+.top-search:focus { border-color: #fdbf2d; box-shadow: 0 0 0 1px #fdbf2d; outline: none; }
+
+/* ---- Sidebar ---- */
+.logo-theme.castle-theme aside.magic-bar { background: radial-gradient(18rem 18rem at 50% 0%, rgb(126 34 206 / .38), transparent 75%), linear-gradient(180deg, #170639, #0e0329 60%, #1d0650); border-right-color: rgb(146 78 232 / .45); }
+.sidebar-logo { display: block; margin-inline: auto; border-radius: 50%; }
+.sidebar-logo img { width: clamp(5.5rem, 19vh, 10.5rem); height: auto; border-radius: 50%; box-shadow: 0 0 26px rgb(255 170 50 / .55), 0 0 60px rgb(160 60 255 / .4); }
+.logo-theme.castle-theme aside .magic-link { color: #f4eeff; font-size: 1rem; }
+.logo-theme.castle-theme aside .magic-link[aria-current='page'] {
+    --cut: #f7b733; color: #2b0a3d; font-weight: 700;
+    background: linear-gradient(180deg, #ffd873, #f6ac2c 60%, #dd8a1a);
+    box-shadow: inset 0 1px 0 rgb(255 245 200 / .8), 0 0 20px rgb(255 170 50 / .5);
+}
+.logo-theme.castle-theme aside .magic-link[aria-current='page'] .glow-icon { fill: #2b0a3d; filter: none; }
+.logo-theme.castle-theme aside .magic-link[aria-current='page'] .glow-icon [stroke^='url'] { stroke: #2b0a3d; }
+.sidebar-hat {
+    display: block; width: calc(100% + 1.5rem); max-width: none; height: auto; margin: .25rem -.75rem -.75rem !important; pointer-events: none;
+    mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-composite: intersect;
+}
+/* Tall screens: the hat lies at the foot of the sidebar, behind the note. Others find it below the last link. */
+@media (min-height: 860px) {
+    .sidebar-hat { position: absolute; left: 0; bottom: 0; z-index: -1; width: 100%; height: 11.5rem; object-fit: cover; margin: 0 !important; mask-image: linear-gradient(transparent, #000 30%); }
+    .castle-theme aside nav .magic-link { padding-block: .5rem; }
+    .castle-theme aside > p { background: rgb(18 5 45 / .72); }
+}
+
+/* ---- Large cards: dark indigo with a thin violet line and a running gold light ---- */
+.logo-theme.castle-theme :is(.magic-neon, .magic-panel) { background: linear-gradient(155deg, rgb(33 12 74 / .94), rgb(18 6 48 / .96) 45%, rgb(24 8 60 / .95)); }
+.logo-theme.castle-theme :is(.magic-neon, .magic-panel:has(> .magic-spin-border)) { box-shadow: 0 0 20px -6px rgb(146 60 255 / .6), 0 18px 34px -16px rgb(0 0 0 / .9); }
+.logo-theme.castle-theme .magic-panel .magic-panel { box-shadow: none; }
+.logo-theme.castle-theme dialog.magic-panel { background: linear-gradient(150deg, #210c4a, #120630); }
+.logo-theme.castle-theme .magic-spin-border { padding: 1.5px; }
+.logo-theme.castle-theme .magic-spin-border::before { background: conic-gradient(#6d2bd0, #8b3ff0 20%, #f2a83a 27%, #ffe9a8 30%, #f2a83a 33%, #7a2fd8 42%, #5a22b4 62%, #c06a4a 74%, #ffc95c 77%, #c06a4a 80%, #6d2bd0 90%); }
+.logo-theme.castle-theme :is(.magic-neon, .gem)::after { display: none; }
+.logo-theme.castle-theme .neon-action { border-color: rgb(168 96 255 / .6); background: linear-gradient(100deg, #3a1080, #54179e 55%, #6d1f8e); }
+.logo-theme.castle-theme .magic-tabbar { background: #10052c; border-top-color: rgb(168 96 255 / .6); }
+
+/* ---- Small cards: violet, amber and crimson, each with light in its own colour ---- */
+.logo-theme.castle-theme .gem.gem, .stat-tile {
+    --edge: #8a3ff0; --glow: 130 50 240; --face: linear-gradient(140deg, #35108a, #240a5e 45%, #4a12a8);
+    --ink: #fff; --mark: #ffe27a; color: #fff; border: 1.5px solid var(--edge); border-radius: 1rem; background: var(--face);
+    box-shadow: inset 0 0 22px rgb(var(--glow) / .28), 0 0 18px -4px rgb(var(--glow) / .75);
+}
+.logo-theme.castle-theme :is(.gem.gem:nth-child(3n + 2), a:nth-child(3n + 2) > .gem.gem), .stat-tile-gold { --edge: #e39a2d; --glow: 240 150 40; --face: linear-gradient(140deg, #4a2410, #2e1420 45%, #8a5510); }
+.logo-theme.castle-theme :is(.gem.gem:nth-child(3n), a:nth-child(3n) > .gem.gem), .stat-tile-pink { --edge: #f0386b; --glow: 240 40 90; --face: linear-gradient(140deg, #6b0c3c, #4a0a36 45%, #a3123f); }
+@media (hover: hover) {
+    .logo-theme.castle-theme .gem.gem:hover, .stat-tile:hover { transform: translateY(-4px); box-shadow: inset 0 0 22px rgb(var(--glow) / .35), 0 0 30px -2px rgb(var(--glow) / .95); }
+}
+
+/* The same running light as on the large cards, in the colour of the small card */
+.logo-theme.castle-theme .gem.gem:has(> .magic-spin-border) { border-color: transparent; background-clip: padding-box; }
+.logo-theme.castle-theme .gem > .magic-spin-border { display: block; inset: -1.5px; padding: 2px; }
+.logo-theme.castle-theme .gem > .magic-spin-border::before { background: conic-gradient(var(--edge) 18%, #ffc95c 26%, #fffbe6 30%, #ffc95c 34%, var(--edge) 42% 68%, #ffc95c 76%, #fffbe6 80%, #ffc95c 84%, var(--edge) 92%); }
+
+/* Member dashboard: Magic Table medal and the quick actions */
+.table-medal {
+    display: grid; place-content: center; width: 6.75rem; height: 6.75rem; border-radius: 50%; text-align: center; line-height: 1.1; color: #fff;
+    background: radial-gradient(circle at 50% 35%, #4a16a0, #1c0848 70%); border: 4px solid #f2b640;
+    box-shadow: inset 0 0 0 2px #7a3fd0, 0 0 26px rgb(255 170 50 / .55);
+}
+.table-medal b { font-size: 2.2rem; }
+.table-medal span, .table-medal small { font-size: .8rem; color: #ffe8a8; }
+.quick-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; min-height: 5.5rem; padding: .6rem; border-radius: 1rem;
+    color: #fff; font-size: .85rem; font-weight: 700; text-align: center; border: 1.5px solid var(--edge); background: var(--face);
+    box-shadow: inset 0 0 18px rgb(var(--glow) / .25), 0 0 14px -4px rgb(var(--glow) / .7); transition: transform .25s, box-shadow .25s;
+}
+.quick-tile:hover { transform: translateY(-3px); box-shadow: inset 0 0 18px rgb(var(--glow) / .3), 0 0 24px -2px rgb(var(--glow) / .9); }
+.quick-tile-pink { --edge: #f0386b; --glow: 240 40 90; --face: linear-gradient(140deg, #6b0c3c, #4a0a36 45%, #a3123f); }
+.quick-tile-green { --edge: #22c55e; --glow: 30 200 90; --face: linear-gradient(140deg, #0c4a2c, #0a2e24 45%, #11683a); }
+.quick-tile-violet { --edge: #8a3ff0; --glow: 130 50 240; --face: linear-gradient(140deg, #35108a, #240a5e 45%, #4a12a8); }
+.quick-tile-gold { --edge: #e39a2d; --glow: 240 150 40; --face: linear-gradient(140deg, #4a2410, #2e1420 45%, #8a5510); }
+
+/* Wallet card of the members */
+.logo-theme.castle-theme .magic-raised {
+    border: 1.5px solid #e39a2d; background: linear-gradient(110deg, #1c0a4a, #35108a 45%, #5a14a8);
+    box-shadow: inset 0 0 30px rgb(150 60 255 / .3), 0 0 26px -4px rgb(255 170 50 / .5), 0 20px 34px -16px rgb(0 0 0 / .9);
+}
+.logo-theme.castle-theme .magic-raised { border-color: transparent; background-clip: padding-box; }
+.logo-theme.castle-theme .magic-raised > .magic-spin-border { display: block; inset: -1.5px; padding: 2px; }
+@media (max-width: 767px) {
+    .logo-theme.castle-theme .orb-cell[data-state] { background: linear-gradient(150deg, #210c4a, #120630); border: 1.5px solid rgb(146 78 232 / .7); }
+    .logo-theme.castle-theme .orb-cell[data-state='active'] { background: linear-gradient(140deg, #35108a, #240a5e 45%, #4a12a8); border-color: #e39a2d; }
+}
+
+/* The castle has a wand of its own */
+.has-castle .magic-wand { display: none; }
+
+/* ---- Dashboard: castle ---- */
+/* Members have the simulation notice between the top bar and the castle. */
+.member-panel .castle-art { top: -7.7rem; }
+.has-castle .simulation-bar { position: relative; z-index: 1; background: rgb(22 8 54 / .72); }
+.castle-hero { position: relative; display: flex; align-items: center; min-height: 11rem; padding-bottom: 1.5rem; }
+.castle-art {
+    position: absolute; right: -2rem; top: -5.5rem; width: 35rem; height: 19rem; max-width: none; object-fit: cover; object-position: 50% 30%; pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #000 26%), linear-gradient(#000 70%, transparent); mask-composite: intersect;
+}
+@media (min-width: 1536px) { .castle-hero { min-height: 12rem; } .castle-art { width: 44rem; height: 21rem; object-position: 50% 55%; } }
+@media (min-width: 768px) and (max-width: 1199px) { .castle-art { width: 24rem; height: 17rem; } .castle-hero > div { max-width: 31rem; } }
+@media (max-width: 767px) {
+    .castle-hero { min-height: 10.5rem; align-items: flex-end; padding-bottom: 1.25rem; }
+    .castle-art { right: -1rem; width: calc(100% + 2rem); height: 15rem; opacity: .6; mask-image: linear-gradient(#000 45%, transparent); }
+    .castle-hero h1, .castle-hero p { text-shadow: 0 1px 8px #0b0322, 0 0 3px #0b0322; }
+    .castle-hero .magic-title { text-shadow: none; }
+}
+
+/* ---- Dashboard: number cards ---- */
+.stat-tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 9.75rem; padding: .9rem; overflow: hidden; transition: transform .3s, box-shadow .3s; }
+.stat-tile:focus-visible { outline: 2px solid #ffd561; outline-offset: 2px; }
+.stat-tile > .glow-icon { filter: drop-shadow(0 0 9px rgb(var(--glow) / .9)); }
+.stat-tile-line { position: absolute; right: 0; bottom: 0; width: 62%; height: 3.1rem; }
+
+/* ---- Dashboard: charts ---- */
+.chart-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; padding-bottom: .75rem; border-bottom: 1px solid rgb(168 110 255 / .28); }
+.chart-head h2 { display: flex; align-items: center; gap: .65rem; color: #fff; font-size: 1.1rem; font-weight: 700; line-height: 1.2; }
+.castle-theme .chart-select.chart-select {
+    flex-shrink: 0; padding: .45rem .95rem; border-radius: 99px; border: 1px solid rgb(168 96 255 / .55); background-color: #1c0a42;
+    color: #fff; font-size: .78rem; font-weight: 600; white-space: nowrap;
+}
+.castle-theme select.chart-select.chart-select { padding-right: 1.9rem; background-position: right .5rem center; }
+.chart-select option { background: #1c0a42; }
+.castle-theme .chart-select.chart-select:is(:hover, :focus) { border-color: #fdbf2d; box-shadow: none; }
+.chart-fact { display: flex; align-items: center; gap: .65rem; }
+.chart-fact > svg { width: 2.2rem; height: 2.2rem; padding: .45rem; border-radius: .6rem; background: #35108a; border: 1px solid rgb(168 96 255 / .5); }
+.chart-fact dd { color: #fff; font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+
+.growth { display: grid; grid-template-columns: auto 1fr; gap: .5rem .75rem; padding: .5rem .5rem 0 0; font-size: .75rem; color: #e2d9fb; }
+.growth-y { display: flex; flex-direction: column; justify-content: space-between; text-align: right; margin-block: -.5rem; }
+.growth-plot { position: relative; height: 12rem; cursor: crosshair; touch-action: pan-y; border-radius: 2px; }
+.growth-plot:focus-visible { outline: 2px solid #ffd561; outline-offset: 6px; }
+.growth-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.growth-x { grid-column: 2; position: relative; height: 1.1rem; }
+.growth-x span { position: absolute; transform: translateX(var(--shift)); white-space: nowrap; }
+.growth-dot { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px #f0932b, 0 0 12px #ffb84d; pointer-events: none; }
+.growth-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: rgb(255 255 255 / .45); pointer-events: none; }
+.growth-tip { position: absolute; top: -.25rem; z-index: 2; transform: translateX(var(--shift)); padding: .4rem .75rem; border-radius: .6rem; text-align: center; white-space: nowrap; color: #fff; background: #31107a; border: 1px solid #8a3ff0; pointer-events: none; }
+.growth-tip b { font-size: 1rem; }
+.growth-tip small { display: block; color: #e2d9fb; }
+
+.gold-pill {
+    display: inline-flex; align-items: center; gap: .5rem; min-height: 2.6rem; padding: .4rem 1.15rem; border-radius: 99px; color: #2b0a3d; font-size: .85rem; font-weight: 700; white-space: nowrap;
+    background: linear-gradient(180deg, #ffe08a, #f6ac2c 60%, #dd8a1a); box-shadow: inset 0 1px 0 rgb(255 245 200 / .85), 0 0 16px rgb(255 170 50 / .45); transition: filter .2s;
+}
+.gold-pill:hover { filter: brightness(1.1); }
+
+/* ---- Dashboard: trophy ---- */
+.logo-theme.castle-theme .trophy-banner {
+    display: flex; align-items: center; justify-content: space-evenly; gap: 1rem; padding: 1.25rem; overflow: hidden;
+    background: radial-gradient(20rem 14rem at 24% 60%, rgb(190 80 255 / .6), transparent 72%), radial-gradient(16rem 8rem at 100% 100%, rgb(170 30 220 / .6), transparent 75%), linear-gradient(120deg, #2a0a66, #12052f 55%, #230752);
+}
+.trophy-banner > img { width: 40%; max-width: 17rem; min-width: 0; height: auto; }
+.trophy-banner > div { flex-shrink: 0; text-align: center; }
+@media (min-width: 1280px) and (max-width: 1535px) { .trophy-banner .gold-pill { padding-inline: .8rem; font-size: .8rem; } .trophy-banner > img { width: 36%; } }
+@media (max-width: 479px) { .logo-theme.castle-theme .trophy-banner { flex-direction: column; } .trophy-banner > img { width: 13rem; } }

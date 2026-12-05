@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Enums;
+
+enum LedgerCategory: string
+{
+    case DemoCredit = 'demo_credit';
+    case JoinEntry = 'join_entry';
+    case ReturnedAmount = 'returned_amount';
+    case CircleIncome = 'circle_income';
+    case HeldForUpgrade = 'held_for_upgrade';
+    case CircleUpgrade = 'circle_upgrade';
+    case MagicTable = 'magic_table';
+    case MagicTableIncome = 'magic_table_income';
+    case ActivationFund = 'activation_fund';
+    case ClubFund = 'club_fund';
+    case CompanyAllocation = 'company_allocation';
+    case RulePending = 'rule_pending';
+    case WaitingPlaced = 'waiting_placed';
+    case DirectReferralIncentive = 'direct_referral_incentive';
+    case ValueBackBonus = 'value_back_bonus';
+    case Royalty = 'royalty';
+    case Salary = 'salary';
+    case CompanyShare = 'company_share';
+    // Circle income rules of 2026-12-05
+    case CircleIncomeHeld = 'circle_income_held';        // no activated direct yet: the income waits
+    case CircleClubShare = 'circle_club_share';          // half of a circle income goes to the Club Fund
+    case CircleFifteenActivation = 'circle15_activation'; // Circle 15, Recycle 1, positions 1 and 2: half to the owner's Activation Fund
+    // Every income that reaches a member's main wallet (client 2026-12-05)
+    case IncomeCompanyFee = 'income_company_fee';        // 5% to the Company Account
+    case IncomeActivationShare = 'income_activation_share'; // 10% to the member's own Activation Fund
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::DemoCredit => 'Demo credits given',
+            self::JoinEntry => 'ID activation',
+            self::ReturnedAmount => 'Returned amount',
+            self::CircleIncome => 'Circle income',
+            self::HeldForUpgrade => 'Held for upgrade',
+            self::CircleUpgrade => 'Circle upgrade',
+            self::MagicTable => 'Magic Table',
+            self::MagicTableIncome => 'Magic Table income',
+            self::ActivationFund => 'Activation Fund',
+            self::ClubFund => 'Club Fund',
+            self::CompanyAllocation => 'Company allocation',
+            self::RulePending => 'Rule pending',
+            self::WaitingPlaced => 'Waiting ID placed',
+            self::DirectReferralIncentive => 'Direct Referral Incentive',
+            self::ValueBackBonus => 'Value Back Bonus',
+            self::Royalty => 'Royalty',
+            self::Salary => 'Salary',
+            self::CompanyShare => 'Company share',
+            self::CircleIncomeHeld => 'Circle income on hold',
+            self::CircleClubShare => 'Circle income to Club Fund',
+            self::CircleFifteenActivation => 'Circle 15 to Activation Fund',
+            self::IncomeCompanyFee => 'Company deduction 5%',
+            self::IncomeActivationShare => 'Activation Fund 10%',
+        };
+    }
+
+    /** Colour of the badge, see components/fund-badge.blade.php. */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::ReturnedAmount, self::CircleIncome, self::MagicTableIncome, self::DirectReferralIncentive, self::ValueBackBonus, self::Royalty, self::Salary => 'income',
+            self::ClubFund, self::CircleClubShare => 'club',
+            self::HeldForUpgrade, self::CircleUpgrade => 'hold',
+            self::MagicTable, self::ActivationFund, self::CircleFifteenActivation, self::IncomeActivationShare => 'table',
+            self::RulePending, self::CircleIncomeHeld => 'pending',
+            self::CompanyAllocation, self::CompanyShare, self::IncomeCompanyFee => 'company',
+            self::DemoCredit, self::JoinEntry, self::WaitingPlaced => 'move',
+        };
+    }
+
+    /**
+     * Report §2: "Circle Income" is the income from circle positions.
+     *
+     * @return list<self>
+     */
+    public static function circleIncome(): array
+    {
+        return [self::ReturnedAmount, self::CircleIncome];
+    }
+
+    /**
+     * Income that reaches a member's main wallet. Of each, 5% goes to the Company Account and 10% to the
+     * member's Activation Fund (client 2026-12-05). Given demo credits are not income.
+     *
+     * @return list<self>
+     */
+    public static function walletIncome(): array
+    {
+        return [self::ReturnedAmount, self::CircleIncome, self::MagicTableIncome, self::DirectReferralIncentive, self::ValueBackBonus, self::Royalty, self::Salary];
+    }
+}
