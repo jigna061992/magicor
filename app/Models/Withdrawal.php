@@ -10,16 +10,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Withdrawal extends Model
 {
-    protected $fillable = ['user_id', 'amount', 'company_fee', 'activation_share', 'net_amount', 'status'];
+    protected $fillable = ['user_id', 'amount', 'club_share', 'company_fee', 'activation_share', 'net_amount', 'status'];
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'company_fee' => 'decimal:2', 'activation_share' => 'decimal:2', 'net_amount' => 'decimal:2'];
+        return ['amount' => 'decimal:2', 'club_share' => 'decimal:2', 'company_fee' => 'decimal:2', 'activation_share' => 'decimal:2', 'net_amount' => 'decimal:2'];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function items(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(WithdrawalItem::class);
     }
 
     public function reference(): string

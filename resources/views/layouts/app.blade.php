@@ -29,13 +29,7 @@
                 <x-mobile-header />
                 @include('layouts.navigation')
 
-                {{-- Simulation notice. The admin has it in the footer instead (client 2026-12-04); every page must say it somewhere. --}}
-                @unless (auth()->user()->isSuperAdmin())
-                <div class="simulation-bar border-b border-gold-400/20 bg-gold-400/10 px-4 py-2 text-center text-xs font-medium text-gold-200 sm:px-6 lg:px-8">
-                    <span class="md:hidden">{{ __('SIMULATION ONLY: no real money, all amounts are fictional.') }}</span>
-                    <span class="max-md:hidden">{{ __('SIMULATION ONLY — This is a demonstration project. No real deposits, withdrawals, crypto transfers or payouts take place. All amounts are fictional.') }}</span>
-                </div>
-                @endunless
+                {{-- The simulation notice is in the footer for everybody (members since 2026-12-05); every page must say it somewhere. --}}
 
                 @isset($header)
                     <header class="px-4 pt-7 sm:px-6 lg:px-8 [&_h1]:font-orbitron [&_h1]:font-bold [&_h1]:tracking-wide">
@@ -51,7 +45,7 @@
 
                 <footer class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-white/10 px-4 py-5 text-center text-xs text-mist-300 sm:px-6 lg:px-8">
                     <span>&copy; {{ date('Y') }} {{ config('app.name', 'Magicor') }} · {{ __('Demonstration MVP — not a financial product.') }}</span>
-                    @if (auth()->user()->isSuperAdmin()) <span>{{ __('SIMULATION ONLY: no real money, all amounts are fictional.') }}</span> @endif
+                    <span>{{ __('SIMULATION ONLY: no real money, all amounts are fictional.') }}</span>
                     <button type="button" data-intro-replay class="font-semibold text-gold-300 hover:underline">{{ __('Replay intro') }}</button>
                 </footer>
             </div>

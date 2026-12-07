@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Enums\DemoAccountType;
 use App\Services\Circle\CircleIncomeReportService;
 use App\Services\Circle\CircleOverviewService;
 use App\Services\Circle\CircleRecycleService;
@@ -11,6 +10,7 @@ use App\Services\MagicTable\MagicTableService;
 use App\Services\Referral\ReferralCodeService;
 use App\Services\Referral\ReferralService;
 use App\Services\Wallet\DemoWalletService;
+use App\Services\Wallet\IncomeSourceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,6 +26,7 @@ class DashboardController extends Controller
         private readonly CircleOverviewService $circles,
         private readonly MagicTableService $tables,
         private readonly CircleIncomeReportService $reports,
+        private readonly IncomeSourceService $sources,
     ) {
     }
 
@@ -70,11 +71,9 @@ class DashboardController extends Controller
             'links' => $links,
             'readOnly' => $readOnly,
             'wallet' => $this->wallets->summary($user),
+            'sources' => $this->sources->forMember($user),
             'referralLink' => $user->referral_code ? $this->codes->link($user) : null,
             'activationFund' => $this->reports->activationFund($user),
-            'clubFromBoards' => $this->reports->clubFundFromBoards($user),
-            'clubFromBoardsTotal' => app(\App\Services\Wallet\FundFlowService::class)->memberTotals([$user->id])[$user->id]['club_fund'],
-            'clubFundTotal' => $this->wallets->balance($this->wallets->system(DemoAccountType::ClubFund)),
             'circles' => $this->circles->forUser($user),
             'tables' => $this->tables->forUser($user),
             'downlineCount' => $this->referrals->getAllDownlineUsers($user)->count(),

@@ -9,7 +9,6 @@ use App\Http\Controllers\Admin\RoyaltyController as AdminRoyaltyController;
 use App\Http\Controllers\Admin\SalaryController as AdminSalaryController;
 use App\Http\Controllers\Admin\ValueBackBonusController as AdminValueBackBonusController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\DemoCreditController;
 use App\Http\Controllers\Admin\FundController as AdminFundController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\CircleActivityController;
@@ -52,6 +51,7 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::get('/circles/activity', [CircleActivityController::class, 'index'])->name('activity.index');
             Route::get('/circles/{level}', [CircleController::class, 'show'])->whereNumber('level')->name('circles.show');
             Route::get('/magic-tables', [MagicTableController::class, 'index'])->name('magic-tables.index');
+            Route::get('/magic-tables/activity', [MagicTableController::class, 'activity'])->name('magic-tables.activity');
             Route::get('/recycles', [MemberFundController::class, 'recycles'])->name('recycles.index');
             Route::get('/funds', [MemberFundController::class, 'flow'])->name('funds.index');
             Route::get('/funds/club', [MemberFundController::class, 'club'])->name('funds.club');
@@ -84,10 +84,8 @@ Route::middleware(['auth', 'active', 'role:super_admin'])
     ->group(function () {
         Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
 
+        // Members are read only for the admin (client 2026-12-06): no activate/deactivate, delete or demo credits.
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
-        Route::patch('/users/{user}/status', [AdminUserController::class, 'updateStatus'])->name('users.status');
-        Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->whereNumber('user')->name('users.destroy');
-        Route::post('/users/{user}/demo-credits', DemoCreditController::class)->name('users.credits');
 
         // Module 2 Part 1 – circle simulation (Livewire).
         Route::view('/circles', 'admin.circles.index')->name('circles.index');

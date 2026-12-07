@@ -29,7 +29,9 @@ enum LedgerCategory: string
     // A demo withdrawal from the main wallet (client 2026-12-05)
     case IncomeCompanyFee = 'income_company_fee';        // 5% to the Company Account
     case IncomeActivationShare = 'income_activation_share'; // 10% to the member's own Activation Fund
+    case WithdrawalClubShare = 'withdrawal_club_share';  // 50% of every withdrawn income goes to the Club Fund (client 2026-12-07)
     case Withdrawal = 'withdrawal';                      // 85% to the member: SIMULATION ONLY, nothing is sent
+    case MagicTableRefund = 'magic_table_refund';        // a seat payment given back after a seat correction (client 2026-12-07); not income
 
     public function label(): string
     {
@@ -57,7 +59,9 @@ enum LedgerCategory: string
             self::CircleFifteenActivation => 'Circle 15 to Activation Fund',
             self::IncomeCompanyFee => 'Withdrawal: Company 5%',
             self::IncomeActivationShare => 'Withdrawal: Activation Fund 10%',
+            self::WithdrawalClubShare => 'Withdrawal: Club Fund 50%',
             self::Withdrawal => 'Withdrawal (demo)',
+            self::MagicTableRefund => 'Magic Table seat refund',
         };
     }
 
@@ -66,12 +70,12 @@ enum LedgerCategory: string
     {
         return match ($this) {
             self::ReturnedAmount, self::CircleIncome, self::MagicTableIncome, self::DirectReferralIncentive, self::ValueBackBonus, self::Royalty, self::Salary => 'income',
-            self::ClubFund, self::CircleClubShare => 'club',
+            self::ClubFund, self::CircleClubShare, self::WithdrawalClubShare => 'club',
             self::HeldForUpgrade, self::CircleUpgrade => 'hold',
             self::MagicTable, self::ActivationFund, self::CircleFifteenActivation, self::IncomeActivationShare => 'table',
             self::RulePending, self::CircleIncomeHeld => 'pending',
             self::CompanyAllocation, self::CompanyShare, self::IncomeCompanyFee => 'company',
-            self::DemoCredit, self::JoinEntry, self::WaitingPlaced, self::Withdrawal => 'move',
+            self::DemoCredit, self::JoinEntry, self::WaitingPlaced, self::Withdrawal, self::MagicTableRefund => 'move',
         };
     }
 
@@ -90,6 +94,16 @@ enum LedgerCategory: string
      *
      * @return list<self>
      */
+    /**
+     * What reaches a wallet but is not income: given demo credits, and seat payments given back.
+     *
+     * @return list<self>
+     */
+    public static function notIncome(): array
+    {
+        return [self::DemoCredit, self::MagicTableRefund];
+    }
+
     public static function walletIncome(): array
     {
         return [self::ReturnedAmount, self::CircleIncome, self::MagicTableIncome, self::DirectReferralIncentive, self::ValueBackBonus, self::Royalty, self::Salary];

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\WithdrawalRequest;
 use App\Models\Withdrawal;
 use App\Services\Wallet\DemoWalletService;
+use App\Services\Wallet\WithdrawableIncomeService;
 use App\Services\Wallet\WithdrawalService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
@@ -16,10 +17,12 @@ use Illuminate\View\View;
  */
 class WithdrawalController extends Controller
 {
-    public function index(Request $request, DemoWalletService $wallets): View
+    public function index(Request $request, DemoWalletService $wallets, \App\Services\Wallet\IncomeSourceService $sources, WithdrawableIncomeService $income): View
     {
         return view('withdrawals.index', [
             'wallet' => $wallets->summary($request->user()),
+            'sources' => $sources->forMember($request->user()),
+            'income' => $income->summary($request->user()),
             'withdrawals' => Withdrawal::where('user_id', $request->user()->id)->latest('id')->paginate(DemoWalletService::PER_PAGE),
         ]);
     }
@@ -32,8 +35,8 @@ class WithdrawalController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('withdrawals.index')->with('success', __(':ref: :net demo USDT withdrawn to you, :company to the Company Account, :activation to your Activation Fund. Demo only: nothing was sent.', [
-            'ref' => $withdrawal->reference(), 'net' => $withdrawal->net_amount, 'company' => $withdrawal->company_fee, 'activation' => $withdrawal->activation_share,
+        return redirect()->route('withdrawals.index')->with('success', __(':ref: :net demo USDT withdrawn to you, :club to the Club Fund, :company to the Company Account, :activation to your Activation Fund. Demo only: nothing was sent.', [
+            'ref' => $withdrawal->reference(), 'net' => $withdrawal->net_amount, 'club' => $withdrawal->club_share, 'company' => $withdrawal->company_fee, 'activation' => $withdrawal->activation_share,
         ]));
     }
 }

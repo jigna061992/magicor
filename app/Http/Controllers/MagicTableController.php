@@ -23,6 +23,18 @@ class MagicTableController extends Controller
         return view('magic-tables.index', ['items' => $this->tables->forUser($request->user())]);
     }
 
+    /** Who sat on the member's own tables and where each amount went (client 2026-12-07). */
+    public function activity(Request $request): View
+    {
+        $filters = $request->validate(['level' => ['nullable', 'integer', 'between:1,15']]);
+
+        return view('magic-tables.activity', [
+            'seats' => $this->tables->activityFor($request->user(), $filters),
+            'taken' => $this->tables->seatsTakenBy($request->user()),
+            'filters' => $filters,
+        ]);
+    }
+
     public function adminIndex(Request $request): View
     {
         Gate::authorize('viewAny', User::class);

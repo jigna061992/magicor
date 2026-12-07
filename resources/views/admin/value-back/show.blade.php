@@ -24,6 +24,7 @@
             <div><dt class="text-sm text-mist-200">{{ __('Status') }}</dt><dd class="mt-1.5"><x-fund-badge :tone="$run->status->tone()">{{ $run->status->label() }}</x-fund-badge></dd></div>
             @if ($run->error_message) <div class="col-span-full break-words text-sm text-rose-200">{{ $run->error_message }}</div> @endif
         </dl>
+        <x-run-limit :run="$run" class="mx-5 mb-5 sm:mx-6" />
 
         <form method="GET" class="flex flex-wrap items-end gap-3 border-t border-white/10 p-4 sm:px-6">
             <label><span class="mb-1 block text-sm text-mist-200">{{ __('Member') }}</span><input type="search" name="search" maxlength="100" value="{{ $search }}" placeholder="{{ __('ID, name, email or code') }}" class="w-56 text-sm"></label>

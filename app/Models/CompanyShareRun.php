@@ -18,6 +18,7 @@ class CompanyShareRun extends Model
         return [
             'status' => IncentiveRunStatus::class,
             'inflow_amount' => 'decimal:2',
+            'available_amount' => 'decimal:2',
             'paid_total' => 'decimal:2',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',

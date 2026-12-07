@@ -78,27 +78,13 @@
                                 <td class="whitespace-nowrap px-2 py-3 text-right tabular-nums {{ $total[$key] > 0 ? 'font-semibold text-white' : 'text-mist-300' }}">{{ number_format($total[$key], 2) }}</td>
                             @endforeach
                             <td class="py-3 pl-2 pr-4">
-                                <div class="flex w-[9.5rem] gap-2">
+                                <div class="flex w-[5rem] gap-2">
                                     @unless ($row->isSuperAdmin())
                                         <a href="{{ route('admin.users.dashboard', $row) }}" aria-label="{{ __('View :name', ['name' => $row->name]) }}" class="{{ $button }} flex-1 bg-gold-400 text-brand-950 hover:bg-gold-300">{{ __('View') }}</a>
                                     @endunless
-                                    @can('updateStatus', $row)
-                                        @can('delete', $row)
-                                            <form method="POST" action="{{ route('admin.users.destroy', $row) }}" class="flex flex-1">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" aria-label="{{ __('Delete :name', ['name' => $row->name]) }}"
-                                                        onclick="return confirm(@js(__('Delete :name? They disappear from the list and can never log in again. Their old boards and demo amounts stay as history.', ['name' => $row->name])))"
-                                                        class="{{ $button }} w-full bg-rose-700 text-white hover:bg-rose-600">{{ __('Delete') }}</button>
-                                            </form>
-                                        @else
-                                            <button type="button" aria-disabled="true" aria-label="{{ __('Delete :name', ['name' => $row->name]) }}" title="{{ __('Only inactive users can be deleted') }}"
-                                                    @click="$dispatch('toast', @js(__('Open View and deactivate :name first, then delete.', ['name' => $row->name])))"
-                                                    class="{{ $button }} flex-1 border border-white/25 bg-night-950/40 text-mist-300">{{ __('Delete') }}</button>
-                                        @endcan
-                                    @else
-                                        <span class="self-center text-xs text-mist-200">{{ $row->is(auth()->user()) ? __('You') : __('Protected') }}</span>
-                                    @endcan
+                                    @if ($row->isSuperAdmin())
+                                        <span class="self-center text-xs text-mist-200">{{ $row->is(auth()->user()) ? __('You') : __('Admin') }}</span>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

@@ -22,14 +22,11 @@
                 <section class="magic-neon p-5">
                     <x-spin-border />
                     <div class="flex items-center justify-between gap-2">
-                        <h2 class="font-bold text-white">{{ __('Salary :n', ['n' => $no]) }}</h2>
+                        <h2 class="font-bold text-white">{{ __(':rank Rank', ['rank' => $goal['name']]) }}</h2>
                         <x-state-badge :state="$state">{{ $label }}</x-state-badge>
                     </div>
 
-                    @foreach ([
-                        [__('Your active directs'), $overview['directs'], $goal['directs']],
-                        [__('Directs who have :n active directs themselves', ['n' => $goal['leg_directs']]), $goal['strong'], $goal['legs']],
-                    ] as [$term, $have, $need])
+                    @foreach ($goal['rows'] as [$term, $have, $need])
                         @php($percent = min(100, intdiv($have * 100, $need)))
                         <p class="mt-4 flex items-end justify-between gap-3 text-sm text-mist-100"><span>{{ $term }}</span><span class="whitespace-nowrap font-semibold tabular-nums text-white">{{ min($have, $need) }} / {{ $need }}</span></p>
                         <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-night-950/60" role="progressbar" aria-label="{{ $term }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}">
@@ -39,7 +36,7 @@
 
                     <p class="mt-5 text-sm text-mist-200">{{ __('Received') }}</p>
                     <p class="tabular-nums text-white"><span class="text-2xl font-bold">{{ number_format((float) $goal['received'], 2) }}</span> <span class="text-sm">/ {{ number_format($goal['cap']) }} {{ __('USDT demo') }}</span></p>
-                    <p class="mt-2 text-xs text-mist-200">{{ __(':percent% of new Club Fund money, shared equally on the 1st of the next month.', ['percent' => $goal['percent']]) }}</p>
+                    <p class="mt-2 text-xs text-mist-200">{{ __(':percent% of new Club Fund money, shared equally among all :rank achievers on the 1st of the next month. No time limit.', ['percent' => $goal['percent'], 'rank' => $goal['name']]) }}</p>
                 </section>
             @endforeach
         </div>
@@ -62,7 +59,7 @@
                         @foreach ($payouts as $payout)
                             <tr>
                                 <td class="px-3 py-3 pl-5 text-mist-100 sm:pl-6">{{ $payout->run->dateLabel() }}</td>
-                                <td class="px-3 py-3 text-mist-100">{{ $payout->salary_no }}</td>
+                                <td class="px-3 py-3 text-mist-100">{{ __(':rank Rank', ['rank' => config("magicor.salary.{$payout->salary_no}.name", $payout->salary_no)]) }}</td>
                                 <td class="px-3 py-3 pr-5 text-right font-semibold tabular-nums text-emerald-300 sm:pr-6">+{{ number_format((float) $payout->paid_amount, 2) }}</td>
                             </tr>
                         @endforeach

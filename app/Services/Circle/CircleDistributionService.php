@@ -101,14 +101,15 @@ class CircleDistributionService
     }
 
     /**
-     * The very first ID of a level finds no open table to sit in. What happens then is not confirmed (PBR-15).
+     * Position 1 opened the owner's Magic Table. Since 2026-12-06 the seats are paid by the members who sit, so what
+     * this amount pays for is not confirmed (PBR-15): it waits and belongs to nobody.
      */
-    public function holdFirstTableEntry(CircleMembership $board, CirclePosition $trigger): void
+    public function holdTableOpening(CircleMembership $board, CirclePosition $trigger): void
     {
         $this->wallets->transfer(
-            "table-first:{$trigger->id}", $this->wallets->system(Account::MagicTable), $this->wallets->system(Account::PendingRules), Category::RulePending,
-            $board->circle->amount, $board, null, $board->user,
-            "First ID of Magic Table {$board->circle->level}: no open table to sit in yet (PBR-15)",
+            "table-open:{$trigger->id}", $this->wallets->system(Account::MagicTable), $this->wallets->system(Account::PendingRules), Category::RulePending,
+            $board->circle->amount, $board, $trigger, $board->user,
+            "Magic Table {$board->circle->level} of {$board->user->name} opened: use of this amount not confirmed (PBR-15)",
         );
     }
 

@@ -91,7 +91,7 @@ class DirectReferralIncentiveService extends ClubFundDistribution
             $paid = bccomp($share, $room, 2) > 0 ? $room : $share;
 
             $entry = $this->wallets->transfer("referral-incentive:{$run->run_date}:{$tier}:{$progress->user_id}", $fund, $this->wallets->wallet($progress->user),
-                LedgerCategory::DirectReferralIncentive, $paid, null, null, $progress->user, "Direct Referral Incentive - Tier {$tier} ({$run->run_date})");
+                LedgerCategory::DirectReferralIncentive, $paid, null, null, $progress->user, 'Direct Referral Incentive - '.Setting::RANKS[$tier]." Rank ({$run->run_date})");
 
             $progress->update(['earned_total' => bcadd($progress->earned_total, $paid, 2)]);
 

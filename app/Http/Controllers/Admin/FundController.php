@@ -7,6 +7,7 @@ use App\Http\Requests\LedgerFilterRequest;
 use App\Services\Incentive\ClubFundService;
 use App\Services\Wallet\FundFlowService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -39,9 +40,11 @@ class FundController extends Controller
     }
 
     /** Every share of the Club Fund that is due, in one click. */
-    public function distribute(ClubFundService $club): RedirectResponse
+    public function distribute(Request $request, ClubFundService $club): RedirectResponse
     {
-        $result = $club->distributeDue();
+        // Optional (client 2026-12-07): distribute less than the new money, e.g. 400 of 500. The rest waits for the next run.
+        $amount = $request->validate(['amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0.01', 'max:999999999']])['amount'] ?? null;
+        $result = $club->distributeDue($amount === null ? null : bcadd((string) $amount, '0', 2));
 
         if ($result['failed']) {
             return back()->with('error', __('Failed, nothing was paid: :names. The reason is in the list of its runs. Paid by the others: :amount demo USDT.', ['names' => implode(', ', $result['failed']), 'amount' => $result['paid']]));

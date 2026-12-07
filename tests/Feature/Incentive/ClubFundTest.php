@@ -94,6 +94,57 @@ class ClubFundTest extends TestCase
         $this->assertAddsUp();
     }
 
+    /** Client 2026-12-07: 500 came in, the admin distributes 400; the other 100 waits for the next run. */
+    public function test_the_admin_can_distribute_less_than_the_new_money(): void
+    {
+        $this->fund('500.00');
+        $result = app(ClubFundService::class)->distributeDue('400.00');
+
+        // On 400: Value Back 5% = 20, referral tier 1 10% of 200 = 40 but at most 25, company 5% = 20
+        $this->assertSame(['65.00', 5], [$result['paid'], count($result['done'])]);
+        $run = \App\Models\ValueBackBonusRun::sole();
+        $this->assertSame(['400.00', '500.00'], [$run->inflow_amount, $run->available_amount]);
+        $this->assertSame(['5.00', '5.00'], [$this->overview()['rows']['value_back']['kept'], $this->overview()['rows']['company']['kept']]);
+        $this->assertAddsUp();
+
+        // The next run without an amount counts the 100 that waited
+        Carbon::setTestNow('2026-12-21 06:00:00');
+        app(ClubFundService::class)->distributeDue();
+        $next = \App\Models\CompanyShareRun::orderByDesc('id')->first();
+        $this->assertSame(['100.00', null], [$next->inflow_amount, $next->available_amount]);
+        $this->assertEqualsWithDelta(25.0, (float) DemoLedgerEntry::where('category', LedgerCategory::CompanyShare)->sum('amount'), 0.001);   // 20 + 5
+        $this->assertAddsUp();
+    }
+
+    public function test_an_amount_larger_than_the_new_money_distributes_all_of_it(): void
+    {
+        $this->fund('200.00');
+        app(ClubFundService::class)->distributeDue('900.00');
+        $run = \App\Models\CompanyShareRun::sole();
+        $this->assertSame(['200.00', '200.00'], [$run->inflow_amount, $run->available_amount]);
+        $this->assertAddsUp();
+    }
+
+    public function test_the_amount_form(): void
+    {
+        $this->fund('500.00');
+        $this->actingAs(User::factory()->superAdmin()->create())->get('/admin/funds/club')->assertOk()
+            ->assertSee('Amount to distribute (demo USDT)')->assertSee('Next run counts')->assertSee('500.00');
+
+        foreach (['abc', '0', '-5', '10.123'] as $wrong) {
+            $this->from('/admin/funds/club')->post('/admin/funds/club/distribute', ['amount' => $wrong])->assertSessionHasErrors('amount');
+        }
+        $this->assertSame(0, \App\Models\CompanyShareRun::count());
+
+        $this->post('/admin/funds/club/distribute', ['amount' => '400'])->assertSessionHas('success');
+        $run = \App\Models\DirectReferralIncentiveRun::sole();
+        $this->assertSame('400.00', $run->inflow_amount);
+        $this->get(route('admin.referral-incentive.show', $run))->assertOk()
+            ->assertSee('Amount set by the admin: 400.00 of 500.00 demo USDT new Club Fund money was counted. The other 100.00 stays in the Club Fund for the next run.');
+        $this->get(route('admin.value-back.show', \App\Models\ValueBackBonusRun::sole()))->assertOk()->assertSee('Amount set by the admin');
+        $this->get(route('admin.royalty.show', \App\Models\RoyaltyRun::sole()))->assertOk()->assertSee('Amount set by the admin');
+    }
+
     public function test_one_share_that_fails_does_not_stop_the_others(): void
     {
         $this->fund('200.00');

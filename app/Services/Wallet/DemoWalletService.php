@@ -102,7 +102,7 @@ class DemoWalletService
     {
         $wallet = $this->wallet($user);
         // Given demo credits are not income.
-        $received = DemoLedgerEntry::where('to_account_id', $wallet->id)->where('category', '!=', LedgerCategory::DemoCredit)
+        $received = DemoLedgerEntry::where('to_account_id', $wallet->id)->whereNotIn('category', LedgerCategory::notIncome())
             ->selectRaw('category, SUM(amount) as total')->groupBy('category')->toBase()->pluck('total', 'category')
             ->map(fn ($total) => (float) $total);
         $taken = DemoLedgerEntry::where('from_account_id', $wallet->id)->whereIn('category', [LedgerCategory::IncomeCompanyFee, LedgerCategory::IncomeActivationShare])
@@ -131,7 +131,7 @@ class DemoWalletService
             // Main wallet (client 2026-12-05): of what was withdrawn, 5% Company, 10% Activation Fund, 85% the member's
             'company_fee' => $companyFee,
             'activation_share' => $activationShare,
-            'withdrawn' => $withdrawn = (float) DemoLedgerEntry::where('from_account_id', $wallet->id)->whereIn('category', [LedgerCategory::IncomeCompanyFee, LedgerCategory::IncomeActivationShare, LedgerCategory::Withdrawal])->sum('amount'),
+            'withdrawn' => $withdrawn = (float) DemoLedgerEntry::where('from_account_id', $wallet->id)->whereIn('category', [LedgerCategory::WithdrawalClubShare, LedgerCategory::IncomeCompanyFee, LedgerCategory::IncomeActivationShare, LedgerCategory::Withdrawal])->sum('amount'),
             'net' => (float) DemoLedgerEntry::where('from_account_id', $wallet->id)->where('category', LedgerCategory::Withdrawal)->sum('amount'),
             'available' => max(0.0, round(min($this->balance($wallet), $received->only(array_column(LedgerCategory::walletIncome(), 'value'))->sum() - $withdrawn), 2)),
             'activation_balance' => $this->balance($this->activationWallet($user)),
@@ -147,7 +147,7 @@ class DemoWalletService
      */
     public function recentIncome(User $user, int $limit = 6): Collection
     {
-        return DemoLedgerEntry::where('to_account_id', $this->wallet($user)->id)->where('category', '!=', LedgerCategory::DemoCredit)
+        return DemoLedgerEntry::where('to_account_id', $this->wallet($user)->id)->whereNotIn('category', LedgerCategory::notIncome())
             ->with(['circle', 'sourceUser:id,name'])->latest('id')->limit($limit)->get();
     }
 

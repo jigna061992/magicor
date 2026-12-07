@@ -261,7 +261,7 @@ class DirectReferralIncentiveTest extends TestCase
         $this->service()->distribute();
 
         $entry = DemoLedgerEntry::where('category', 'direct_referral_incentive')->latest('id')->firstOrFail();
-        $this->assertSame(['Direct Referral Incentive - Tier 2 (2026-12-03)', '6.00', 'Club Fund'], [$entry->description, $entry->amount, $entry->senderLabel()]);
+        $this->assertSame(['Direct Referral Incentive - Silver Star Rank (2026-12-03)', '6.00', 'Club Fund'], [$entry->description, $entry->amount, $entry->senderLabel()]);
         $summary = app(DemoWalletService::class)->summary($member);
         $this->assertEquals([9, 9, 0, 0], [$summary['balance'], $summary['referral'], $summary['other'], $summary['circle']]);
         $this->assertTrue(app(FundFlowService::class)->platformSummary()['balanced']);
@@ -346,7 +346,7 @@ class DirectReferralIncentiveTest extends TestCase
         $this->get('/admin/referral-incentive')->assertOk()->assertSee('03 Dec 2026');
         $this->get('/admin/referral-incentive/settings')->assertOk()->assertSee('Maximum per member');
         $this->get('/admin/funds/club')->assertOk()->assertSee('paid 30.00 +');
-        $this->get('/admin/funds')->assertOk()->assertSee('Direct Referral Incentive - Tier 2');
+        $this->get('/admin/funds')->assertOk()->assertSee('Direct Referral Incentive - Silver Star Rank');
         $this->get('/admin/dashboard')->assertOk()->assertSee('Equals the sum of the others');
     }
 

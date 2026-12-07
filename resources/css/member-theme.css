@@ -1,0 +1,71 @@
+/*
+ * Member pages after the client's red phone picture and logo (2026-12-05): deep red and maroon with violet, gold frames,
+ * maroon cards with a red-to-violet band on every heading, and only the small number cards dark violet (client's third choice).
+ * Body class member-panel (layouts/app.blade.php). The admin keeps castle-theme.css.
+ */
+.logo-theme.castle-theme.member-panel.magic-sky { background: #1c0410; }
+.logo-theme.castle-theme.member-panel.magic-sky::before {
+    background:
+        radial-gradient(40rem 26rem at 0% 0%, rgb(190 20 40 / .45), transparent 72%),
+        radial-gradient(40rem 30rem at 100% 40%, rgb(120 30 200 / .35), transparent 72%),
+        radial-gradient(36rem 24rem at 20% 100%, rgb(150 12 40 / .35), transparent 72%),
+        linear-gradient(160deg, #2a0614, #1d0420 55%, #26083a);
+}
+
+/* ---- Bars ---- */
+.logo-theme.castle-theme.member-panel .magic-bar { background: linear-gradient(90deg, #5a0a1c, #3a0820 55%, #2c0a48); border-color: rgb(240 170 60 / .45); }
+.logo-theme.castle-theme.member-panel aside.magic-bar { background: radial-gradient(18rem 18rem at 50% 0%, rgb(200 30 50 / .35), transparent 75%), linear-gradient(180deg, #4a0816, #2c0620 55%, #2a0a45); border-right-color: rgb(240 170 60 / .4); }
+.logo-theme.castle-theme.member-panel .magic-tabbar { background: linear-gradient(90deg, #5a0a1c, #3a0820 55%, #2c0a48); border-top-color: rgb(240 170 60 / .7); }
+
+/* ---- Welcome card: the client's "Crack the Circle" picture over the whole card, a turning circle that throws out money ---- */
+.logo-theme.castle-theme.member-panel .member-welcome { position: relative; overflow: hidden; background: #061238 !important; }
+.member-welcome-bg { position: absolute; inset: 0; background: url('/images/crack-circle-bg.webp') 50% 40% / cover no-repeat; filter: saturate(1.25) contrast(1.08); }
+/* Dark on the left so the text reads, open on the right where the circle turns */
+.member-welcome-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 4 30 / .88), rgb(8 4 30 / .55) 45%, rgb(8 4 30 / .05) 75%); }
+.member-welcome-text { padding: .45rem .9rem; border-radius: .9rem; background: rgb(10 4 34 / .55); backdrop-filter: blur(3px); box-shadow: inset 0 0 0 1px rgb(253 191 45 / .35); text-shadow: 0 1px 2px #000, 0 0 10px rgb(0 0 0 / .8); }
+.member-welcome-text .magic-title { text-shadow: none; filter: drop-shadow(0 0 6px rgb(253 191 45 / .55)); }
+/* Phones: a smaller circle, and the text keeps clear of it */
+@media (max-width: 639px) { .member-welcome-text { margin-right: 5.6rem; padding: .35rem .6rem; } .money-ring { --size: 5.5rem; right: .6rem; } }
+
+.money-ring { --size: 7rem; z-index: 0; position: absolute; right: .75rem; top: 50%; width: var(--size); height: var(--size); margin-top: calc(var(--size) / -2); pointer-events: none; }
+@media (min-width: 640px) { .money-ring { --size: 9.5rem; right: 2rem; } }
+@media (min-width: 1280px) { .money-ring { --size: 11rem; right: 4rem; } }
+.money-ring > span { position: absolute; border-radius: 50%; }
+.money-ring-glow { inset: -30%; background: radial-gradient(closest-side, rgb(80 200 255 / .65), rgb(253 191 45 / .35) 45%, transparent 72%); animation: money-pulse 2.4s ease-in-out infinite; }
+.money-ring-outer { inset: 0; padding: 5px; background: conic-gradient(#fff6c8, #fdbf2d 12%, #2fd2ff 30%, transparent 38% 50%, #fdbf2d 62%, #fff6c8 70%, #2fd2ff 85%, transparent 92%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); filter: drop-shadow(0 0 8px #3fd4ff) drop-shadow(0 0 14px #fdbf2d); animation: magic-spin 2.6s linear infinite; }
+.money-ring-inner { inset: 16%; border: 3px dashed rgb(120 220 255 / .95); box-shadow: 0 0 16px rgb(80 200 255 / .9), inset 0 0 16px rgb(80 200 255 / .6); animation: magic-spin 4s linear infinite reverse; }
+.money-ring-core { inset: 33%; display: grid; place-items: center; font-weight: 900; font-size: calc(var(--size) * .2); color: #4a2a00;
+    background: radial-gradient(circle at 35% 30%, #fff6c8, #fdbf2d 45%, #c27a08); box-shadow: 0 0 20px #fdbf2d, 0 0 40px rgb(253 191 45 / .6); animation: money-flip 3s ease-in-out infinite; }
+
+/* Coins and notes fly out of the centre in every direction, again and again */
+.money-piece { position: absolute; left: 50%; top: 50%; opacity: 0; font-style: normal; animation: money-out 2.6s cubic-bezier(.2, .7, .3, 1) var(--d) infinite; will-change: transform, opacity; }
+.money-piece.is-coin { width: calc(var(--size) * .17); height: calc(var(--size) * .17); margin: calc(var(--size) * -.085); border-radius: 50%; display: grid; place-items: center;
+    font-size: calc(var(--size) * .1); font-weight: 900; color: #5a3400; background: radial-gradient(circle at 35% 30%, #fff6c8, #fdbf2d 50%, #b86d06); box-shadow: 0 0 8px #fdbf2d; }
+.money-piece.is-note { width: calc(var(--size) * .26); height: calc(var(--size) * .13); margin: calc(var(--size) * -.065) calc(var(--size) * -.13); border-radius: 2px;
+    background: linear-gradient(90deg, #6fbf73, #d8f0c0 30%, #9ed59a 50%, #d8f0c0 70%, #6fbf73); box-shadow: 0 0 6px rgb(120 230 120 / .8), inset 0 0 0 1.5px #3e7d43; }
+@keyframes money-out {
+    0% { opacity: 0; transform: rotate(var(--a)) translateX(0) scale(.3) rotate(0deg); }
+    15% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--size) * .95)) scale(1.05) rotate(540deg); }
+}
+@keyframes money-pulse { 0%, 100% { opacity: .75; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes money-flip { 0%, 100% { transform: rotateY(0deg); } 50% { transform: rotateY(180deg); } }
+
+/* ---- Cards: maroon in a gold frame, the heading on a red-to-violet band ---- */
+.logo-theme.castle-theme.member-panel :is(.magic-neon, .magic-panel) { background: linear-gradient(160deg, rgb(104 12 32 / .95), rgb(66 8 34 / .96) 50%, rgb(52 10 64 / .95)); }
+.logo-theme.castle-theme.member-panel :is(.magic-neon, .magic-panel:has(> .magic-spin-border)) { box-shadow: 0 0 20px -6px rgb(255 160 60 / .55), 0 18px 34px -16px rgb(0 0 0 / .9); }
+.logo-theme.castle-theme.member-panel .magic-panel .magic-panel { box-shadow: none; }
+.logo-theme.castle-theme.member-panel .magic-spin-border::before { background: conic-gradient(#c98a1c, #f2b640 14%, #fff3cd 18%, #f2b640 22%, #9c1a2c 40%, #f2b640 50%, #fff3cd 53%, #f2b640 57%, #6a2ab8 74%, #f2b640 84%, #c98a1c); }
+.member-panel .magic-neon > .chart-head {
+    margin: -1rem -1rem 1rem; padding: .75rem 1rem; border-radius: 1.25rem 1.25rem 0 0; border-bottom: 1px solid rgb(240 180 60 / .5);
+    background: linear-gradient(100deg, #8c1024, #6a0d2c 50%, #5b1fa6);
+}
+@media (min-width: 640px) { .member-panel .magic-neon > .chart-head { margin: -1.5rem -1.5rem 1.25rem; padding: .9rem 1.5rem; } }
+.member-panel .chart-head h2 { text-shadow: 0 1px 4px rgb(0 0 0 / .45); }
+.castle-theme.member-panel .chart-select.chart-select { border-color: rgb(240 180 60 / .7); background-color: #5a0a1c; color: #ffe08a; }
+.castle-theme.member-panel select.chart-select.chart-select option { background: #4a0816; }
+
+/* ---- Number cards: all dark violet in a gold frame (client 2026-12-05, second picture) ---- */
+.logo-theme.castle-theme.member-panel :is(.gem.gem:nth-child(n), a:nth-child(n) > .gem.gem) { --edge: #e3a23a; --glow: 110 40 220; --face: linear-gradient(140deg, #3a1080, #2a0a5e 50%, #220846); }

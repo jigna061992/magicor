@@ -10,6 +10,7 @@ use App\Services\Circle\CircleEligibilityService;
 use App\Services\Circle\CirclePlacementService;
 use App\Services\Circle\CircleSimulationService;
 use App\Services\Circle\PendingPlacement;
+use App\Services\MagicTable\MagicTableService;
 use App\Services\Wallet\DemoCreditService;
 use App\Services\Wallet\DemoWalletService;
 use DomainException;
@@ -30,6 +31,7 @@ class MemberJoinService
         private readonly DemoWalletService $wallets,
         private readonly DemoCreditService $credits,
         private readonly CircleEligibilityService $eligibility,
+        private readonly MagicTableService $tables,
     ) {
     }
 
@@ -66,7 +68,7 @@ class MemberJoinService
         $balance = $this->wallets->balance($this->wallets->wallet($member));
         $needed = $this->credits->activationAmount();
 
-        return $balance >= $needed ? null : __('Your demo balance is :balance USDT. You need :needed demo USDT to activate. Ask the admin for demo credits.', [
+        return $balance >= $needed ? null : __('Your demo balance is :balance USDT. You need :needed demo USDT to activate. Another member can activate your ID from their wallet or Activation Fund.', [
             'balance' => number_format($balance, 2), 'needed' => number_format($needed),
         ]);
     }
@@ -149,6 +151,9 @@ class MemberJoinService
             $filled = $this->placement->process(
                 new PendingPlacement($member, 1, 1, PlacementSource::DirectReferral, $board)
             );
+
+            // Magic Tables: the new member (and anyone who reached a new circle) takes the next free seats, in activation order
+            $this->tables->fillAll();
 
             // The sponsor has an activated direct now: circle income that waited for it is released.
             if ($sponsor) {

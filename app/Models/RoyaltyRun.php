@@ -21,7 +21,7 @@ class RoyaltyRun extends Model
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ] + array_fill_keys([
-            'inflow_amount', 'distributable_amount', 'paid_total', 'unpaid_total',
+            'inflow_amount', 'available_amount', 'distributable_amount', 'paid_total', 'unpaid_total',
             'carried1', 'carried2', 'pool1', 'pool2', 'paid1', 'paid2',
         ], 'decimal:2');
     }

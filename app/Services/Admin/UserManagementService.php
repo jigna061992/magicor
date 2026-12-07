@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Circle\CirclePlacementService;
 use App\Services\Incentive\DirectReferralIncentiveService;
 use App\Services\Incentive\SalaryService;
-use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +40,8 @@ class UserManagementService
     }
 
     /**
-     * Flip a user's active status. When deactivating, the user's open sessions
+     * Flip a user's active status. No admin button since 2026-12-06 (members are read only); kept for the simulation
+     * of a member who leaves, used by the tests. When deactivating, the user's open sessions
      * are removed so they are signed out immediately. When activating, IDs that waited for this member are placed.
      */
     public function toggleStatus(User $user): User
@@ -66,6 +66,7 @@ class UserManagementService
 
             if ($user->is_active) {
                 $this->placements->placeWaiting();
+                app(\App\Services\MagicTable\MagicTableService::class)->fillAll();   // an active member again takes their Magic Table seats
 
                 // An active direct again: circle income of the sponsor that waited for it may be released (client 2026-12-05)
                 if ($user->sponsor_id && $user->isActivated()) {
@@ -74,23 +75,6 @@ class UserManagementService
             }
 
             return $user;
-        });
-    }
-
-    /**
-     * Remove an inactive account from the lists. It can never log in or receive an ID again;
-     * its boards, sponsor links and ledger entries stay as history.
-     */
-    public function delete(User $user): void
-    {
-        DB::transaction(function () use ($user) {
-            $user = User::query()->listed()->lockForUpdate()->findOrFail($user->id);
-
-            if ($user->is_active) {
-                throw new DomainException(__('Deactivate :name first.', ['name' => $user->name]));
-            }
-
-            $user->forceFill(['deleted_at' => now(), 'remember_token' => null])->save();
         });
     }
 }

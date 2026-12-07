@@ -187,6 +187,40 @@ class CircleIncomeRulesTest extends TestCase
         $this->actingAs($this->member())->get('/withdraw')->assertRedirect();
     }
 
+    /** Client 2026-12-07: the member sees how every income was made, and where it went on withdrawal. */
+    public function test_dashboard_and_withdraw_page_show_where_the_income_came_from(): void
+    {
+        $owner = $this->member($this->root, activated: true);
+        $this->member($owner, activated: true);                         // one activated direct: Circle 1 pays
+        $this->earn($owner, 1, 3);                                      // Recycle 3, position 1: your income 5 → 2.50 + 2.50 Club Fund
+        $this->earn($owner, 1, 2);                                      // Recycle 2, position 1: Club Fund by the PDF rule
+
+        $sources = app(\App\Services\Wallet\IncomeSourceService::class)->forMember($owner);
+        $row = fn (int $recycle) => collect($sources['boards'])->firstWhere(fn ($r) => $r['level'] === 1 && $r['recycle'] === $recycle);
+        $this->assertEquals([2.5, 0, 2.5], [$row(3)['income'], $row(3)['club_rule'], $row(3)['club_half']]);
+        $this->assertEquals([0, 5, 0], [$row(2)['income'], $row(2)['club_rule'], $row(2)['club_half']]);
+        $summary = $this->wallets->summary($owner);
+        $this->assertEqualsWithDelta($summary['circle'], $sources['totals']['board_income'], 0.001);
+        $this->assertEqualsWithDelta($summary['received'] + $sources['totals']['club_half'] + $sources['totals']['activation'], $sources['totals']['gross'], 0.001);
+
+        $this->actingAs($owner)->get('/dashboard')->assertOk()
+            ->assertSeeInOrder(['Income Overview', 'How your income is made', 'Recycle 2', 'Recycle 3', 'Your Magic Tables', 'From the Club Fund'])
+            ->assertSee('Club Fund (PDF position)');
+
+        $available = $summary['available'];
+        $this->get('/withdraw')->assertOk()->assertSee('Where your income went')
+            ->assertSee('2. To the Club Fund: 50% of your circle income')->assertSee('6. Available to withdraw now')
+            ->assertSee(number_format($available, 2));
+
+        // Less than the available amount can be withdrawn; the page then shows it as withdrawn
+        $this->post('/withdraw', ['amount' => '1.00'])->assertRedirect();
+        $after = $this->wallets->summary($owner->fresh());
+        $this->assertEqualsWithDelta($available - 1, $after['available'], 0.001);
+        $this->assertEquals([0.05, 0.10, 0.85], [$after['company_fee'], $after['activation_share'], $after['net']]);
+        $this->get('/withdraw')->assertOk()->assertSee('Company 0.05 + Activation Fund 0.10 + you 0.85');
+        $this->post('/withdraw', ['amount' => number_format($available, 2, '.', '')])->assertSessionHas('error');   // more than is left: refused
+    }
+
     public function test_a_member_activates_another_id_with_the_activation_fund(): void
     {
         $payer = $this->member($this->root, activated: true);
@@ -209,7 +243,8 @@ class CircleIncomeRulesTest extends TestCase
         $join = DemoLedgerEntry::where('category', LedgerCategory::JoinEntry)->where('source_user_id', $target->id)->sole();
         $this->assertSame([$payer->id, DemoAccountType::ActivationWallet, '5.00'], [$join->fromAccount->user_id, $join->fromAccount->type, $join->amount]);
         $this->assertSame([true, $this->root->id, 0.0], [$target->refresh()->isActivated(), $target->sponsor_id, $this->balance($payer, 'activationWallet')]);
-        $this->assertSame(5.0, $this->balance($target));   // the target's own starting credits are untouched
+        // The target's own starting credits were not used for the activation; they paid the target's Magic Table 1 seat
+        $this->assertSame(0, DemoLedgerEntry::where('category', LedgerCategory::JoinEntry)->where('from_account_id', $this->wallets->wallet($target)->id)->count());
 
         // Test 10: an active ID cannot be activated again, and nothing is taken
         $this->fund($payer, '6.00');
@@ -240,7 +275,8 @@ class CircleIncomeRulesTest extends TestCase
         $this->assertSame(1, DemoLedgerEntry::where('category', LedgerCategory::JoinEntry)->where('source_user_id', $target->id)->count());
 
         // Dashboard in the order of the phone picture; Circle Eligibility has its own page
-        $this->get('/dashboard')->assertOk()->assertSeeInOrder(['Welcome back,', 'Referral Link', 'My Wallet', 'Withdrawable', 'Income Overview', 'Circle overview', 'Magic Table Progress', 'Club Fund of the platform'])
+        $this->get('/dashboard')->assertOk()->assertSeeInOrder(['Welcome back,', 'Referral Link', 'My Wallet', 'Withdrawable', 'Income Overview', 'Circle overview', 'Magic Table Progress', 'Activation Fund', 'SIMULATION ONLY'])
+            ->assertDontSee('Quick Actions')->assertDontSee('Club Fund of the platform')
             ->assertDontSee('Recent Records')->assertDontSee('Your directs');
         $this->get('/circle-eligibility')->assertOk()->assertSee('Circle Eligibility')->assertSee('0 / 1')->assertSee('15 activated directs');
 

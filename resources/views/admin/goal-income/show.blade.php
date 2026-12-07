@@ -18,12 +18,13 @@
                 @endforeach
                 <div><dt class="text-sm text-mist-200">{{ __('Status') }}</dt><dd class="mt-1.5"><x-fund-badge :tone="$run->status->tone()">{{ $run->status->label() }}</x-fund-badge></dd></div>
             </dl>
+            <x-run-limit :run="$run" class="mt-4" />
             @if ($run->error_message) <p class="mt-4 break-words text-sm text-rose-200">{{ $run->error_message }}</p> @endif
 
             <dl class="mt-6 grid gap-4 md:grid-cols-2">
                 @foreach ($texts['goals'] as $no => $goal)
                     <div class="rounded-xl border border-white/20 bg-night-950/40 p-4 text-sm">
-                        <dt class="font-semibold text-white">{{ $texts['name'] }} {{ $no }} <span class="font-normal text-mist-200">{{ $goal }}</span></dt>
+                        <dt class="font-semibold text-white">{{ $texts['labels'][$no] ?? $texts['name'].' '.$no }} <span class="font-normal text-mist-200">{{ $goal }}</span></dt>
                         @foreach ([[__('Pool'), $run->{"pool{$no}"}], [__('of it from the run before'), $run->{"carried{$no}"}], [__('Paid'), $run->{"paid{$no}"}], [__('Goes to the next run'), $run->unpaid($no)]] as [$term, $value])
                             <dd class="mt-1.5 flex justify-between gap-3 text-mist-100"><span>{{ $term }}</span><span class="tabular-nums">{{ number_format((float) $value, 2) }}</span></dd>
                         @endforeach
@@ -57,7 +58,7 @@
                         @foreach ($payouts as $payout)
                             <tr class="text-mist-100">
                                 <td class="px-3 py-3 pl-6"><a href="{{ route('admin.users.dashboard', $payout->user) }}" class="font-semibold text-gold-300 hover:underline">{{ $payout->user->name }}</a> <span class="text-mist-300">#{{ $payout->user_id }}</span></td>
-                                <td class="px-3 py-3">{{ $payout->{$texts['number']} }}</td>
+                                <td class="px-3 py-3">{{ $texts['labels'][$payout->{$texts['number']}] ?? $payout->{$texts['number']} }}</td>
                                 <td class="px-3 py-3 text-right">{{ number_format((float) $payout->share_amount, 2) }}</td>
                                 <td class="px-3 py-3 text-right font-semibold text-emerald-300">{{ number_format((float) $payout->paid_amount, 2) }}</td>
                                 <td class="px-3 py-3 pr-6 text-right">{{ number_format((float) $payout->cap_remaining_after, 2) }}</td>

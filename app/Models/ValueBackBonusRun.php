@@ -20,7 +20,7 @@ class ValueBackBonusRun extends Model
             'status' => IncentiveRunStatus::class,
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
-        ] + array_fill_keys(['inflow_amount', 'carried', 'pool', 'paid_total', 'unpaid_total'], 'decimal:2');
+        ] + array_fill_keys(['inflow_amount', 'available_amount', 'carried', 'pool', 'paid_total', 'unpaid_total'], 'decimal:2');
     }
 
     public function payouts(): HasMany

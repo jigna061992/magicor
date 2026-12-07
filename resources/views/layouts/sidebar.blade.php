@@ -38,9 +38,13 @@
             <x-sidebar-link :href="route('dashboard')" icon="home" :active="request()->routeIs('dashboard')">{{ __('Dashboard') }}</x-sidebar-link>
             <x-sidebar-link :href="route('circles.index')" icon="circle" :active="request()->routeIs('circles.*')">{{ __('My Circles') }}</x-sidebar-link>
             <x-sidebar-link :href="route('recycles.index')" icon="repeat" :active="request()->routeIs('recycles.*', 'placements.*', 'upgrades.*')">{{ __('My Recycles') }}</x-sidebar-link>
-            <x-sidebar-link :href="route('magic-tables.index')" icon="table" :active="request()->routeIs('magic-tables.*')">{{ __('Magic Tables') }}</x-sidebar-link>
+            <x-sidebar-group icon="table" :label="__('Magic Tables')" :open="request()->routeIs('magic-tables.*')">
+                <x-sidebar-link :href="route('magic-tables.index')" icon="table" :active="request()->routeIs('magic-tables.index')">{{ __('My Magic Tables') }}</x-sidebar-link>
+                <x-sidebar-link :href="route('magic-tables.activity')" icon="clock" :active="request()->routeIs('magic-tables.activity')">{{ __('Magic Table Activity') }}</x-sidebar-link>
+            </x-sidebar-group>
             <x-sidebar-link :href="route('funds.index')" icon="chart" :active="request()->routeIs('funds.index')">{{ __('Fund Flow') }}</x-sidebar-link>
             <x-sidebar-link :href="route('wallet.index')" icon="wallet" :active="request()->routeIs('wallet.*')">{{ __('Main Wallet') }}</x-sidebar-link>
+            <x-sidebar-link :href="route('withdrawals.index')" icon="arrow-up" :active="request()->routeIs('withdrawals.*')">{{ __('Withdraw') }}</x-sidebar-link>
             <x-sidebar-link :href="route('circle-eligibility.index')" icon="badge" :active="request()->routeIs('circle-eligibility.*')">{{ __('Circle Eligibility') }}</x-sidebar-link>
             <x-sidebar-link :href="route('activation-fund.index')" icon="rocket" :active="request()->routeIs('activation-fund.*')">{{ __('Activation Fund') }}</x-sidebar-link>
             <x-sidebar-link :href="route('referrals.index')" icon="share" :active="request()->routeIs('referrals.*')">{{ __('My Referrals') }}</x-sidebar-link>

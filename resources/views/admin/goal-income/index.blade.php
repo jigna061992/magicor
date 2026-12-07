@@ -14,7 +14,7 @@
         <dl class="grid gap-4 border-b border-white/10 p-5 sm:p-6 md:grid-cols-2">
             @foreach ($totals as $no => $goal)
                 <div class="rounded-xl border border-white/20 bg-night-950/40 p-4 text-sm">
-                    <dt class="font-semibold text-white">{{ $texts['name'] }} {{ $no }} <span class="font-normal text-mist-200">{{ $texts['goals'][$no] }} · {{ $goal['percent'] }}%</span></dt>
+                    <dt class="font-semibold text-white">{{ $texts['labels'][$no] ?? $texts['name'].' '.$no }} <span class="font-normal text-mist-200">{{ $texts['goals'][$no] }} · {{ $goal['percent'] }}%</span></dt>
                     @foreach ([[__('Paid'), number_format((float) $goal['paid'], 2)], [__('Members who reached it'), $goal['reached']], [__('At the maximum of :cap', ['cap' => number_format($goal['cap'])]), $goal['capped']]] as [$term, $value])
                         <dd class="mt-1.5 flex justify-between gap-3 text-mist-100"><span>{{ $term }}</span><span class="tabular-nums">{{ $value }}</span></dd>
                     @endforeach

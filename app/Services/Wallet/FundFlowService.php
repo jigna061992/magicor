@@ -52,8 +52,8 @@ class FundFlowService
      */
     public function memberTotals(array $ids): array
     {
-        $personal = fn (Account $type, string $side, ?LedgerCategory $except = null) => $this->entries()
-            ->when($except, fn ($q) => $q->where('e.category', '!=', $except->value))
+        $personal = fn (Account $type, string $side, array $except = []) => $this->entries()
+            ->when($except, fn ($q) => $q->whereNotIn('e.category', array_map(fn (LedgerCategory $c) => $c->value, $except)))
             ->join('demo_accounts as a', 'a.id', '=', "e.{$side}_account_id")
             ->where('a.type', $type->value)->whereIn('a.user_id', $ids)
             ->groupBy('a.user_id')->selectRaw('a.user_id as owner, SUM(e.amount) as total')->pluck('total', 'owner');
@@ -67,7 +67,7 @@ class FundFlowService
             ->groupByRaw('COALESCE(t.user_id, m.user_id)')
             ->selectRaw('COALESCE(t.user_id, m.user_id) as owner, SUM(e.amount) as total')->pluck('total', 'owner');
 
-        $income = $personal(Account::Wallet, 'to', LedgerCategory::DemoCredit);   // given credits are not income
+        $income = $personal(Account::Wallet, 'to', LedgerCategory::notIncome());   // given credits and seat refunds are not income
         [$heldIn, $heldOut] = [$personal(Account::Hold, 'to'), $personal(Account::Hold, 'from')];
         $club = $boards(Account::ClubFund, 'to');
         [$pendingIn, $pendingOut] = [$boards(Account::PendingRules, 'to'), $boards(Account::PendingRules, 'from')];

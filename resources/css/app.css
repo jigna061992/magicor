@@ -1,6 +1,7 @@
 @import './magic-background.css';
 @import './logo-theme.css';
 @import './castle-theme.css';
+@import './member-theme.css';
 
 @tailwind base;
 @tailwind components;

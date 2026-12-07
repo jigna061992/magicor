@@ -1,0 +1,130 @@
+MAGICOR – COMMANDS LIST (કયો command, ક્યારે, કેવી રીતે અને શેના માટે)
+================================================================================
+SIMULATION ONLY: બધી રકમ demo credits છે, real USDT નથી.
+સમય હંમેશા India time (Asia/Kolkata) મુજબ છે.
+બધા commands project folder માં ચલાવવા:   cd C:\xampp\htdocs\magicor
+
+
+--------------------------------------------------------------------------------
+ભાગ 1: રોજ project ચાલુ કરવા માટેના commands
+--------------------------------------------------------------------------------
+
+| # | Command                     | શેના માટે                                                         | ક્યારે ચલાવવો                          |
+|---|-----------------------------|-------------------------------------------------------------------|-----------------------------------------|
+| 1 | php artisan serve           | Website ચાલુ કરે છે (http://127.0.0.1:8000)                       | Project ખોલો ત્યારે, terminal ખુલ્લું રાખો |
+| 2 | php artisan schedule:work   | Scheduler ચાલુ કરે છે: નીચેના ભાગ 2 ના commands સમયસર આપોઆપ ચાલે | Project ચાલે ત્યાં સુધી બીજા terminal માં ખુલ્લું રાખો |
+| 3 | npm run build               | CSS / JavaScript તૈયાર કરે છે (Tailwind)                          | CSS કે design બદલ્યા પછી               |
+| 4 | npm run dev                 | Design બદલતી વખતે ફેરફાર તરત દેખાય (Vite)                         | ફક્ત development વખતે (build ની જગ્યાએ) |
+| 5 | php artisan view:clear      | જૂના બનેલા Blade views કાઢે છે                                   | View બદલ્યા પછી ફેરફાર ન દેખાય ત્યારે |
+| 6 | php artisan route:clear     | જૂની route cache કાઢે છે                                          | Routes બદલ્યા પછી                      |
+| 7 | php artisan config:clear    | .env / config ની cache કાઢે છે                                    | .env કે config બદલ્યા પછી              |
+| 8 | php artisan test            | બધા automatic tests ચલાવે છે (લગભગ 4-6 મિનિટ)                   | Code બદલ્યા પછી, બધું બરાબર છે તે જોવા |
+
+ધ્યાન: "schedule:work" બંધ હોય તો ભાગ 2 ના commands આપોઆપ નહીં ચાલે.
+ત્યારે admin પોતે બટન દબાવીને distribution કરી શકે છે (ભાગ 3 જુઓ).
+
+
+--------------------------------------------------------------------------------
+ભાગ 2: Scheduler થી આપોઆપ ચાલતા commands (routes/console.php)
+--------------------------------------------------------------------------------
+આ commands "php artisan schedule:work" ચાલુ હોય ત્યારે નીચેના સમયે પોતે ચાલે છે.
+દરેક command પૂરા થયેલા સમયગાળાનું (ગઈકાલ / ગયું અઠવાડિયું / ગયો મહિનો) જ વિતરણ કરે છે.
+એક જ દિવસ / અઠવાડિયું / મહિનો બે વાર ક્યારેય ચૂકવાતો નથી.
+
+| # | Command                              | ક્યારે ચાલે (India time)       | શું કરે છે                                                                 |
+|---|--------------------------------------|--------------------------------|----------------------------------------------------------------------------|
+| 1 | php artisan referral-incentive:distribute | રોજ રાત્રે 00:05          | ગઈકાલના નવા Club Fund નો 50% Direct Referral Incentive તરીકે વહેંચે (Star 10%, Silver Star 20%, Super Star 20%) |
+| 2 | php artisan value-back:distribute    | રોજ રાત્રે 00:10               | ગઈકાલના Club Fund નો 5% Value Back Bonus તરીકે બધા active members માં સરખો વહેંચે |
+| 3 | php artisan royalty:distribute       | દર સોમવારે 00:15               | ગયા અઠવાડિયા (સોમવાર થી રવિવાર) નો 20% Royalty વહેંચે                     |
+| 4 | php artisan salary:distribute        | દર મહિનાની 1 તારીખે 00:20      | ગયા મહિનાનો 20% Salary વહેંચે (Diamond 10%, Crown 10%)                    |
+| 5 | php artisan company-share:move       | રોજ રાત્રે 00:25               | ગઈકાલ સુધીના નવા Club Fund નો Company ભાગ (5%) Company Account માં ખસેડે   |
+
+જાતે ચલાવવાના વિકલ્પો (1 થી 4 માટે):
+  --date=2026-12-05   કોઈ ચોક્કસ દિવસ / અઠવાડિયું / મહિનો ચલાવવો હોય ત્યારે (Y-m-d)
+  --force             પૂરો થયેલો દિવસ ફરી બતાવવા માટે (ફરી ચૂકવતું નથી)
+
+ઉદાહરણ:
+  php artisan referral-incentive:distribute --date=2026-12-05
+  php artisan salary:distribute --date=2026-11-15     (નવેમ્બર મહિનો)
+  php artisan schedule:list                           (કયો command ક્યારે ચાલશે તે જુઓ. અહીં સમય UTC માં દેખાય છે: 18:35 UTC = 00:05 India time)
+
+
+--------------------------------------------------------------------------------
+ભાગ 3: Admin panel ના બટન (command વગર, website માંથી)
+--------------------------------------------------------------------------------
+
+| Page                          | બટન            | શું કરે છે                                                                        |
+|-------------------------------|----------------|-----------------------------------------------------------------------------------|
+| /admin/funds/club             | Distribute everything due | જે વિતરણ બાકી હોય તે બધા એકસાથે ચલાવે (Direct Referral, Value Back, Royalty, Salary, Company) |
+|                               | (Amount to distribute) | વૈકલ્પિક: દા.ત. 500 આવ્યા હોય ને 400 લખો તો દરેક share 400 પર જ ગણાય. બાકીના 100 Club Fund માં રહે અને પછીના run માં ગણાય |
+| /admin/referral-incentive     | Run now        | પસંદ કરેલા દિવસનો Direct Referral Incentive                                       |
+| /admin/value-back             | Run now        | પસંદ કરેલા દિવસનો Value Back Bonus                                                |
+| /admin/royalty                | Run now        | પસંદ કરેલા અઠવાડિયાની Royalty                                                     |
+| /admin/salary                 | Run now        | પસંદ કરેલા મહિનાની Salary                                                         |
+| /admin/company                | Move 5% of the Club Fund now | Company ભાગ Company Account માં ખસેડે                                            |
+| /admin/referral-incentive/settings | Save      | Direct Referral ના percent / directs / મહત્તમ રકમ બદલે                           |
+
+Admin members ને ફક્ત જોઈ શકે છે. Activate / deactivate, delete કે demo credits આપી શકતો નથી (નિર્ણય E12).
+
+
+--------------------------------------------------------------------------------
+ભાગ 4: કોઈ command વગર, member ની ક્રિયા વખતે આપોઆપ થતું કામ
+--------------------------------------------------------------------------------
+
+| Member શું કરે                          | System આપોઆપ શું કરે                                                                   |
+|-----------------------------------------|----------------------------------------------------------------------------------------|
+| Register કરે                            | 5 starting demo credits આપે (MAGICOR_DEMO_START_CREDITS)                              |
+| ID activate કરે (Join Circle)           | Circle 1 માં position, ભરાયેલા board નું recycle, આગળના circle માં upgrade              |
+| Circle ની position 1 ભરાય               | તે member નું Magic Table ખુલે                                                          |
+| કોઈ પણ join પછી                         | ખુલ્લા Magic Tables ની seats activation ના ક્રમ મુજબ ભરાય (નિર્ણય E10)                |
+| Circle income આવે                       | 50% member, 50% Club Fund. જરૂરી directs ન હોય તો income hold થાય (નિર્ણય E1, E2)     |
+| Sponsor ને નવો active direct મળે        | Hold થયેલી circle income release થાય                                                  |
+| Withdraw કરે                            | 5% Company, 10% પોતાનું Activation Fund, 85% Withdrawn (નિર્ણય E3)                    |
+| Activation Fund થી બીજાનું ID activate કરે | બીજા member નું ID activate થાય (નિર્ણય E5)                                         |
+
+
+--------------------------------------------------------------------------------
+ભાગ 5: એક જ વાર ચલાવવાના / ખાસ commands
+--------------------------------------------------------------------------------
+
+| # | Command                              | શેના માટે                                                                          | ક્યારે                                   |
+|---|--------------------------------------|------------------------------------------------------------------------------------|------------------------------------------|
+| 1 | php artisan magicor:start-magic-tables | Module આવ્યા પહેલાંના રાહ જોતા Magic Tables ખોલે અને seats ભરે                   | જૂના data પર એક વાર (થઈ ગયું છે). ફરી ચલાવો તો વધારાનું કંઈ થતું નથી |
+| 2 | php artisan magicor:release-upgrades | નિયમ પહેલાં Pending માં રહી ગયેલા circle upgrades ને place કરે                    | જૂના data પર એક વાર. ફરી ચલાવો તો વધારાનું કંઈ થતું નથી |
+| 3 | php artisan magicor:give-email-logins | જૂના wallet-login members ને demo email અને .env નો demo password આપે             | જૂના members login ન કરી શકે ત્યારે. પહેલાં .env માં MAGICOR_DEMO_USER_PASSWORD જોઈએ |
+| 3b| php artisan magicor:remove-root-seats | Root ની જૂની Magic Table seats પાછી આપે; પછીના members એક position ઉપર આવે અને આગળનો member છેલ્લી seat લે | Live પર એક વાર ચલાવ્યું (2026-12-07). ફરી ચલાવો તો કંઈ થતું નથી |
+| 4 | php artisan magicor:recycle-demo     | અલગ demo database બનાવે, જેમાં એક member Recycle 22 થી આગળ જાય                   | Recycle 22+ નિયમ બતાવવા. મુખ્ય database ને અડતું નથી |
+| 5 | php artisan magicor:recycle-demo --serve | ઉપર મુજબ demo બનાવી port 8001 પર ખોલે                                          | Demo બતાવવો હોય ત્યારે                   |
+
+
+--------------------------------------------------------------------------------
+ભાગ 6: Database setup (નવું computer / નવી install માટે જ)
+--------------------------------------------------------------------------------
+
+| # | Command                                     | શેના માટે                                                                 |
+|---|---------------------------------------------|---------------------------------------------------------------------------|
+| 1 | composer install                            | PHP packages install કરે                                                  |
+| 2 | npm install                                 | JavaScript / CSS packages install કરે                                     |
+| 3 | copy .env.example .env                      | Settings file બનાવે (પછી DB અને passwords ભરો)                           |
+| 4 | php artisan key:generate                    | App key બનાવે                                                             |
+| 5 | php artisan migrate                         | નવા tables બનાવે. જૂનો data રહે છે                                       |
+| 6 | php artisan db:seed                         | Company accounts, Root, Super Admin અને 15 Circles બનાવે (ફરી ચલાવવું safe) |
+| 7 | php artisan db:seed --class=DemoNetworkSeeder | Fictional demo users ને referral tree માં join કરાવે                    |
+
+ચેતવણી, live database પર ક્યારેય ન ચલાવવા:
+  php artisan migrate:fresh      (બધા tables અને બધો data delete થાય)
+  php artisan migrate:reset
+  php artisan db:wipe
+આવું કંઈ કરતાં પહેલાં backup લો. Backups: storage\app\private\backups\
+
+
+--------------------------------------------------------------------------------
+ભાગ 7: Server પર scheduler (XAMPP / Windows)
+--------------------------------------------------------------------------------
+Local computer પર:  php artisan schedule:work   (terminal ખુલ્લું રાખવું)
+
+Windows માં terminal વગર ચલાવવા માટે Task Scheduler માં દર 1 મિનિટે આ ચલાવો:
+  C:\xampp\php\php.exe C:\xampp\htdocs\magicor\artisan schedule:run
+
+Linux server પર (crontab):
+  * * * * * cd /path/to/magicor && php artisan schedule:run >> /dev/null 2>&1

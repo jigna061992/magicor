@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Opens Magic Tables that were due before the module existed, in their original order.
- * Running it again does nothing.
+ * Opens Magic Tables that were due before the module existed, in their original order, then seats the members in
+ * activation order (client 2026-12-06). Running it again does nothing.
  */
 class StartWaitingMagicTables extends Command
 {
@@ -36,16 +36,17 @@ class StartWaitingMagicTables extends Command
                 $tables->start($board, $board->positions()->findOrFail($event->circle_position_id));
             }
 
+            $seated = $tables->fillAll();
             $balances = $company->systemBalances();
 
             if ($balances['circulation'] !== 0.0 || $balances['magic_table'] !== 0.0) {
                 throw new RuntimeException('The ledger would not balance. Nothing was saved.');
             }
 
-            return $events->count();
+            return [$events->count(), $seated];
         });
 
-        $this->info("{$opened} Magic Table(s) opened. The ledger balances.");
+        $this->info("{$opened[0]} Magic Table(s) opened, {$opened[1]} seat(s) filled. The ledger balances.");
 
         return self::SUCCESS;
     }

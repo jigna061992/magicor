@@ -11,6 +11,14 @@ class DirectReferralIncentiveSetting extends Model
 {
     public const TIERS = [1, 2, 3];
 
+    /** Rank names of the client's "Direct Referral Incentive" poster (2026-12-06). */
+    public const RANKS = [1 => 'Star', 2 => 'Silver Star', 3 => 'Super Star'];
+
+    public static function rank(int $tier): string
+    {
+        return __(':rank Rank', ['rank' => self::RANKS[$tier] ?? $tier]);
+    }
+
     /** Poster p.29. */
     protected $attributes = [
         'is_enabled' => true, 'carry_forward_unpaid' => true, 'incentive_percent' => '50.00',
@@ -52,6 +60,7 @@ class DirectReferralIncentiveSetting extends Model
 
         foreach (self::TIERS as $t) {
             $tiers[$t] = [
+                'name' => self::RANKS[$t],
                 'percent' => $this->{"tier{$t}_percent"},
                 'required' => $this->{"tier{$t}_required_directs"},
                 'cap' => $this->{"tier{$t}_cap"},

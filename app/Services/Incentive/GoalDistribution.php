@@ -49,7 +49,7 @@ abstract class GoalDistribution extends ClubFundDistribution
     /**
      * @param  string|null  $date  any day of the period, Y-m-d; null = the last complete period
      */
-    public function distribute(?string $date = null, bool $force = false): Model
+    public function distribute(?string $date = null, bool $force = false, ?string $limit = null): Model
     {
         $last = $date === null ? $this->defaultDate() : $this->periodEnd(Carbon::createFromFormat('!Y-m-d', $date))->toDateString();
 
@@ -57,7 +57,7 @@ abstract class GoalDistribution extends ClubFundDistribution
             throw new DomainException(__('This :period is not over yet.', ['period' => static::PERIOD]));
         }
 
-        return parent::distribute($last, $force);
+        return parent::distribute($last, $force, $limit);
     }
 
     protected function pay(Model $run, ?Model $last, DemoAccount $fund, string $inflow, Carbon $end): array
@@ -104,7 +104,7 @@ abstract class GoalDistribution extends ClubFundDistribution
             $paid = bccomp($share, $room, 2) > 0 ? $room : $share;
 
             $entry = $this->wallets->transfer($this->category()->value.":{$run->run_date}:{$no}:{$member->id}", $fund, $this->wallets->wallet($member),
-                $this->category(), $paid, null, null, $member, static::NAME." {$no} (".static::PERIOD." to {$run->run_date})");
+                $this->category(), $paid, null, null, $member, $this->goalLabel($no)." (".static::PERIOD." to {$run->run_date})");
 
             $this->payouts()->create([
                 'run_id' => $run->id,
@@ -137,6 +137,14 @@ abstract class GoalDistribution extends ClubFundDistribution
     }
 
     // ---- Screens
+
+    /** "Salary - Diamond Rank" when the goal has a name, else "Royalty 1". */
+    public function goalLabel(int $no): string
+    {
+        $name = $this->goals()[$no]['name'] ?? null;
+
+        return $name ? static::NAME." - {$name} Rank" : static::NAME." {$no}";
+    }
 
     /** The state of one goal for one member. */
     protected function goalState(User $member, int $no, array $goal, bool $reached): array

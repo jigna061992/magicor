@@ -229,7 +229,7 @@ class MemberAccountTest extends TestCase
         $this->get('/funds')->assertOk()->assertSee('Demo credits given');
     }
 
-    public function test_activation_without_enough_demo_balance_is_refused_until_the_admin_gives_credits(): void
+    public function test_activation_without_enough_demo_balance_is_refused_and_the_admin_cannot_give_credits(): void
     {
         config(['magicor.demo_start_credits' => 0]);
         $amit = $this->amit();
@@ -240,17 +240,12 @@ class MemberAccountTest extends TestCase
         $this->assertFalse($amit->fresh()->isActivated());
         $this->assertSame(0, $amit->circleMemberships()->count());
 
-        $this->post("/admin/users/{$amit->id}/demo-credits")->assertForbidden();
+        $this->get('/dashboard')->assertSee('Another member can activate your ID');
 
+        // Members are read only for the admin (client 2026-12-06): no demo credits from the admin
         $admin = User::factory()->superAdmin()->create();
-        $this->actingAs($admin)->get("/admin/users/{$amit->id}/dashboard")->assertOk()->assertSee('Give demo credits');
-        $this->post("/admin/users/{$amit->id}/demo-credits")->assertSessionHas('success');
-        $this->post("/admin/users/{$amit->id}/demo-credits")->assertSessionHas('error');   // already enough
-        $this->assertSame(5.0, $this->balance($amit));
-        $this->assertStringContainsString('Demo credits from the admin', $this->get('/admin/funds/export')->assertOk()->streamedContent());
-
-        $this->actingAs($amit)->post('/circles/join')->assertRedirect('/circles/1');
-        $this->actingAs($admin)->post("/admin/users/{$amit->id}/demo-credits")->assertSessionHas('error');   // active members get none
+        $this->actingAs($admin)->get("/admin/users/{$amit->id}/dashboard")->assertOk()->assertDontSee('Give demo credits');
+        $this->post("/admin/users/{$amit->id}/demo-credits")->assertNotFound();
         $this->assertSame(0.0, $this->balance($amit->fresh()));
     }
 
@@ -329,7 +324,9 @@ class MemberAccountTest extends TestCase
 
     public function test_admin_cannot_deactivate_the_root(): void
     {
-        $this->actingAs(User::factory()->superAdmin()->create())->patch(route('admin.users.status', $this->root))->assertForbidden();
+        // Since 2026-12-06 the admin cannot change any member, the root included
+        $this->actingAs(User::factory()->superAdmin()->create())->patch("/admin/users/{$this->root->id}/status")->assertNotFound();
+        $this->assertTrue($this->root->fresh()->is_active);
     }
 
     public function test_former_wallet_members_get_an_email_login_once(): void

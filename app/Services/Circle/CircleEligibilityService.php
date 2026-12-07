@@ -17,13 +17,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Circle income rules of the client, 2026-12-05. SIMULATION ONLY.
+ * Circle income rules. SIMULATION ONLY.
  *
- * - Circle N pays its income only when the board owner has N activated direct referrals: Circle 3 needs 3, Circle 15
- *   needs 15 (client 2026-12-05). Until then the whole income waits ("on hold"). A circle once qualified stays qualified.
- * - Paid circle income: half to the member, half to the Club Fund.
+ * Client 2026-12-07: all income waits in the member's Main Wallet and is split only when it is withdrawn (50% Club Fund, the
+ * rest 5% / 10% / 85%, see WithdrawalService). Circle N income can be withdrawn only while the owner has N activated
+ * direct referrals (checked at withdrawal time, WithdrawableIncomeService). So a paid circle income is no longer held or split here.
+ *
  * - Circle 15, Recycle 1, positions 1 and 2 (no upgrade after Circle 15): half to the Club Fund, half to the
- *   board owner's own Activation Fund; nothing to the member (answers 3.3 a and 3.4 a).
+ *   board owner's own Activation Fund; nothing to the member (answers 3.3 a and 3.4 a). This special rule is unchanged.
  * Only "Your income" positions follow these rules; the returned amount and placements do not change (answer 3.2 a).
  */
 class CircleEligibilityService
@@ -75,32 +76,7 @@ class CircleEligibilityService
      */
     public function distributeIncome(CircleMembership $board, CirclePosition $position, ?Carbon $at = null): void
     {
-        $owner = $board->user;
-        $circulation = $this->wallets->system(Account::Circulation);
-
-        if ($this->qualify($owner, $board->circle)) {
-            $this->payOut($circulation, $board, $position, (string) $board->circle->amount, "position:{$position->id}", $at);
-
-            return;
-        }
-
-        $entry = $this->wallets->transfer(
-            "position:{$position->id}:held", $circulation, $this->wallets->system(Account::HeldIncome), Category::CircleIncomeHeld,
-            $board->circle->amount, $board, $position, $position->filledBy,
-            "{$board->circle->name} · {$board->boardLabel()} · Position {$position->position_no}: income of {$owner->name} on hold until {$board->circle->level} activated direct referrals", $at,
-        );
-
-        CircleHeldIncome::firstOrCreate(['ledger_entry_id' => $entry->id], [
-            'user_id' => $owner->id,
-            'circle_id' => $board->circle_id,
-            'circle_membership_id' => $board->id,
-            'circle_position_id' => $position->id,
-            'recycle_no' => $board->recycle_no,
-            'position_no' => $position->position_no,
-            'amount' => $entry->amount,
-            'circle_fifteen_rule' => $this->isCircleFifteenRule($board, $position),
-            'status' => CircleHeldIncome::HOLD,
-        ]);
+        $this->payOut($this->wallets->system(Account::Circulation), $board, $position, (string) $board->circle->amount, "position:{$position->id}", $at);
     }
 
     /**
@@ -130,25 +106,29 @@ class CircleEligibilityService
     }
 
     /**
-     * Half to the Club Fund; the other half to the member, or for the Circle 15 seats to their Activation Fund.
-     * The Club Fund gets the cent that an odd amount leaves over.
+     * The whole amount to the member's wallet, where it waits until it is withdrawn. Circle 15 seats 1 and 2: half to the
+     * Club Fund, half to the owner's Activation Fund. The Club Fund gets the cent that an odd amount leaves over.
      */
     private function payOut(DemoAccount $from, CircleMembership $board, CirclePosition $position, string $amount, string $key, ?Carbon $at, ?bool $circleFifteen = null): void
     {
         $owner = $board->user;
-        $other = bcdiv($amount, '2', 2);
-        $club = bcsub($amount, $other, 2);
         $where = "{$board->circle->name} · {$board->boardLabel()} · Position {$position->position_no}";
         $byId = $position->filledBy ? " (ID of {$position->filledBy->name})" : '';
         $circleFifteen ??= $this->isCircleFifteenRule($board, $position);
 
+        if (! $circleFifteen) {
+            $this->wallets->transfer("{$key}:member", $from, $this->wallets->wallet($owner), Category::CircleIncome,
+                $amount, $board, $position, $position->filledBy, "{$where}: your income {$amount}, on hold until withdrawn{$byId}", $at);
+
+            return;
+        }
+
+        $other = bcdiv($amount, '2', 2);
+        $club = bcsub($amount, $other, 2);
+
         $this->wallets->transfer("{$key}:club", $from, $this->wallets->system(Account::ClubFund), Category::CircleClubShare,
             $club, $board, $position, $position->filledBy, "{$where}: half of the circle income of {$owner->name} to the Club Fund{$byId}", $at);
-
-        $circleFifteen
-            ? $this->wallets->transfer("{$key}:activation", $from, $this->wallets->activationWallet($owner), Category::CircleFifteenActivation,
-                $other, $board, $position, $position->filledBy, "{$where}: half to the Activation Fund of {$owner->name}{$byId}", $at)
-            : $this->wallets->transfer("{$key}:member", $from, $this->wallets->wallet($owner), Category::CircleIncome,
-                $other, $board, $position, $position->filledBy, "{$where}: your income, half of {$amount}{$byId}", $at);
+        $this->wallets->transfer("{$key}:activation", $from, $this->wallets->activationWallet($owner), Category::CircleFifteenActivation,
+            $other, $board, $position, $position->filledBy, "{$where}: half to the Activation Fund of {$owner->name}{$byId}", $at);
     }
 }

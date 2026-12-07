@@ -121,8 +121,8 @@ class DemoCircleFlowTest extends TestCase
 
         $this->joined($this->root, 'M6');
         $this->joined($this->root, 'M7');                                 // Recycle 2 position 1
-        $this->assertSame(5.0, $this->systems()['club_fund']);
-        $this->assertSame(5.0, $this->wallet($this->root)['received']);   // only the returned amount so far
+        $this->assertSame(10.0, $this->systems()['club_fund']);           // Recycle 2 position 1, and seat 1 of the root's Magic Table
+        $this->assertSame(10.0, $this->wallet($this->root)['received']);  // the returned amount, and the root's Magic Table seat 3
     }
 
     public function test_every_demo_credit_is_accounted_for_in_a_larger_tree(): void
@@ -137,7 +137,8 @@ class DemoCircleFlowTest extends TestCase
 
         $this->assertSame(0.0, $systems['circulation']);
         $funds = app(FundFlowService::class)->platformSummary();   // + circle income on hold and the members' Activation Funds
-        $this->assertSame(46 * 5.0, round($this->company() + $systems['club_fund'] + $systems['activation_fund'] + $systems['magic_table'] + $systems['pending_rules'] + $inWallets + $funds['held_income'] + $funds['activation_wallets'], 2));
+        $tableCredits = (float) DemoLedgerEntry::where('idempotency_key', 'like', 'credit:table:%')->sum('amount');   // Magic Table seats (2026-12-06)
+        $this->assertSame(46 * 5.0 + $tableCredits, round($this->company() + $systems['club_fund'] + $systems['activation_fund'] + $systems['magic_table'] + $systems['pending_rules'] + $inWallets + $funds['held_income'] + $funds['activation_wallets'], 2));
         $this->assertGreaterThan(0, $inWallets);
 
         // Displayed totals equal the raw entries.
@@ -225,7 +226,7 @@ class DemoCircleFlowTest extends TestCase
         $this->joined($this->root, 'Wallet B');
 
         $this->actingAs($this->root)->get('/wallet')->assertOk()
-            ->assertSee('DEMO CREDITS – NOT REAL USDT')->assertSee('Returned amount')->assertSee('Wallet B')->assertSee('DEMO-');
+            ->assertSee('SIMULATION ONLY: no real money')->assertSee('Returned amount')->assertSee('Wallet B')->assertSee('DEMO-');
         $this->get('/wallet?category=circle_income')->assertOk()->assertSee('No transactions found.');
         $this->get('/wallet?circle=2')->assertSee('No transactions found.');
         $this->get('/wallet?from='.now()->addDay()->format('Y-m-d'))->assertSee('No transactions found.');

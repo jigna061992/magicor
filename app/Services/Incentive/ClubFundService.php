@@ -69,6 +69,7 @@ class ClubFundService
                 'when' => $share['when'],
                 'route' => $share['route'],
                 'last' => $share['service']->lastRun(),
+                'due' => $share['service']->due(),
             ];
         }
 
@@ -79,15 +80,18 @@ class ClubFundService
      * Distribute the last complete day, week and month of every share that has not been distributed yet.
      * Each share is its own transaction: one that fails does not stop the others.
      *
+     * @param  string|null  $limit  each share counts at most this much new Club Fund money (client 2026-12-07); the rest
+     *                             stays in the Club Fund for the next run. Null = everything.
+     *
      * @return array{paid: string, done: list<string>, skipped: list<string>, failed: list<string>}
      */
-    public function distributeDue(): array
+    public function distributeDue(?string $limit = null): array
     {
         $result = ['paid' => '0.00', 'done' => [], 'skipped' => [], 'failed' => []];
 
         foreach ($this->shares() as $share) {
             try {
-                $run = $share['service']->distribute();
+                $run = $share['service']->distribute(null, false, $limit);
                 $result['paid'] = bcadd($result['paid'], $run->paid_total, 2);
                 $result['done'][] = $share['name'];
             } catch (DomainException) {

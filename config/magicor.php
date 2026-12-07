@@ -26,7 +26,7 @@ return [
     | Demo credits a new account starts with, enough for one activation. Not real USDT.
     | Set to 0 when the admin should give the credits by hand.
     */
-    'demo_start_credits' => (float) env('MAGICOR_DEMO_START_CREDITS', 5),
+    'demo_start_credits' => (float) env('MAGICOR_DEMO_START_CREDITS', 10),
 
     /*
     | How the Club Fund is divided, in percent (Poster p.31). The Direct Referral Incentive (50%) is edited by the admin,
@@ -52,13 +52,25 @@ return [
     ],
 
     /*
-    | Monthly salary (Poster p.33): own active directs, how many of them (legs) need how many active directs themselves,
-    | the share of the Club Fund in percent, and the most one member can ever receive.
-    | The client confirmed 7,500 and 10,000 (2026-12-04); the poster's total of 10,750 is not used.
+    | Monthly salary, after the client's "MAGICOR WORLD – Salary" poster (2026-12-06, decision E11). Replaces the earlier
+    | 7,500 / 10,000 numbers.
+    |  - Diamond: 25 active directs, 10 of whom are Super Star (15 active directs each, as the Direct Referral Incentive).
+    |  - Crown: Diamond first, then 10 active directs who are Diamond achievers themselves.
+    | percent = share of the Club Fund, cap = the most one member can ever receive ("up to"). Not guaranteed.
     */
     'salary' => [
-        1 => ['directs' => 15, 'legs' => 5, 'leg_directs' => 15, 'percent' => 10, 'cap' => 7500],
-        2 => ['directs' => 25, 'legs' => 15, 'leg_directs' => 15, 'percent' => 10, 'cap' => 10000],
+        1 => ['name' => 'Diamond', 'directs' => 25, 'legs' => 10, 'leg_directs' => 15, 'percent' => 10, 'cap' => 10000],
+        2 => ['name' => 'Crown', 'requires' => 1, 'legs' => 10, 'leg_salary' => 1, 'percent' => 10, 'cap' => 25000],
+    ],
+
+    /*
+    | Withdrawal (client 2026-12-07). Circle and Magic Table income: 50% of the amount withdrawn goes to the Club Fund, and the other
+    | half is split 5% Company, 10% Activation Fund, 85% member. Bonuses (Direct Referral Incentive, Value Back Bonus, Royalty, Salary)
+    | need no direct referrals. 'bonus_club_percent' is the share of a withdrawn bonus that goes to the Club Fund; 0 = none
+    | (the bonus is already paid from the Club Fund), 50 = the same as circle income. The 5% / 10% / 85% always apply.
+    */
+    'withdrawal' => [
+        'bonus_club_percent' => (int) env('MAGICOR_BONUS_CLUB_PERCENT', 0),
     ],
 
     // Which day a Club Fund amount belongs to, and when the nightly run starts (client 2026-12-04).

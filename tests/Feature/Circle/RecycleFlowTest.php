@@ -67,7 +67,9 @@ class RecycleFlowTest extends TestCase
         $systems = app(CompanyAccountService::class)->systemBalances();
 
         $this->assertTrue($summary['balanced'], json_encode($summary));
-        $this->assertSame(User::whereNotNull('join_sequence')->count() * 5.0, $summary['joined']);
+        // 5 per join, plus the demo credits given for Magic Table seats (client 2026-12-06)
+        $tableCredits = (float) DemoLedgerEntry::where('idempotency_key', 'like', 'credit:table:%')->sum('amount');
+        $this->assertSame(User::whereNotNull('join_sequence')->count() * 5.0 + $tableCredits, $summary['joined']);
         $this->assertSame([0.0, 0.0], [$systems['circulation'], $systems['magic_table']]);
     }
 
@@ -378,7 +380,7 @@ class RecycleFlowTest extends TestCase
 
         $this->get('/recycles')->assertOk()
             ->assertSee('Go to Recycle 24')->assertSee('Sponsor 10')->assertSee('Downline 10')
-            ->assertSee('moved to Upline 1: ')->assertSee('moved to Downline 1: ')->assertSee('moved to Downline 10: ')->assertSee('NOT REAL USDT');
+            ->assertSee('moved to Upline 1: ')->assertSee('moved to Downline 1: ')->assertSee('moved to Downline 10: ')->assertSee('SIMULATION ONLY');
         $this->get('/recycles?page=2')->assertOk()->assertSee('Recycle 23')->assertSee('Recycle 25')->assertDontSee('id="recycle-22"', false);
         $this->get('/recycles?page=999')->assertOk();
         $this->get('/recycles')->assertOk();   // the paginator remembers the page of the last request

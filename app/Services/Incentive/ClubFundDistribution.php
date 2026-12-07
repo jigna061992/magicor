@@ -60,8 +60,10 @@ abstract class ClubFundDistribution
      *
      * @param  string|null  $date  Y-m-d, already validated; null = yesterday
      * @param  bool  $force  a day that is already complete is returned instead of refused. Nothing is ever paid twice.
+     * @param  string|null  $limit  the admin counts at most this much of the new Club Fund money (client 2026-12-07);
+     *                             the rest stays in the Club Fund and the next run counts it. Null = all of it.
      */
-    public function distribute(?string $date = null, bool $force = false): Model
+    public function distribute(?string $date = null, bool $force = false, ?string $limit = null): Model
     {
         $day = $date ?? $this->defaultDate();
         $end = Carbon::createFromFormat('!Y-m-d', $day, config('magicor.incentive_timezone'))->addDay()->setTimezone(config('app.timezone'));
@@ -73,7 +75,7 @@ abstract class ClubFundDistribution
         $startedAt = now();
 
         try {
-            return DB::transaction(fn () => $this->run($day, $end, $force, $startedAt));
+            return DB::transaction(fn () => $this->run($day, $end, $force, $startedAt, $limit));
         } catch (DomainException $e) {
             throw $e;
         } catch (Throwable $e) {
@@ -83,7 +85,7 @@ abstract class ClubFundDistribution
         }
     }
 
-    private function run(string $day, Carbon $end, bool $force, Carbon $startedAt): Model
+    private function run(string $day, Carbon $end, bool $force, Carbon $startedAt, ?string $limit): Model
     {
         // Same queue as joins, so the Club Fund cannot change meanwhile. Must be the first query, see MemberJoinService::join().
         Circle::where('level', Circle::FIRST_LEVEL)->lockForUpdate()->first();
@@ -102,10 +104,15 @@ abstract class ClubFundDistribution
             throw new DomainException(__('A later day (:date) has already been distributed and included this one.', ['date' => $last->dateLabel()]));
         }
 
-        $inflow = $this->newInflow($fund, $end);
+        $available = $this->newInflow($fund, $end);
+        $inflow = $limit !== null && bccomp($limit, $available, 2) < 0 ? bcadd($limit, '0', 2) : $available;
         $run ??= $this->runs()->make(['run_date' => $day]);
         $run->fill(['status' => IncentiveRunStatus::Completed, 'error_message' => null, 'started_at' => $startedAt])->save();
-        $run->fill($this->pay($run, $last, $fund, $inflow, $end) + ['inflow_amount' => $inflow, 'finished_at' => now()])->save();
+        $run->fill($this->pay($run, $last, $fund, $inflow, $end) + [
+            'inflow_amount' => $inflow,
+            'available_amount' => $limit !== null ? $available : null,
+            'finished_at' => now(),
+        ])->save();
 
         return $run;
     }
@@ -125,6 +132,14 @@ abstract class ClubFundDistribution
         $rest = ($last?->carry_forward ?? true) ? ($last?->unpaid_total ?? '0.00') : '0.00';
 
         return bcadd($rest, $this->percentOf($this->newInflow($this->wallets->system(DemoAccountType::ClubFund), now()->addSecond()), $percent), 2);
+    }
+
+    /** New Club Fund money the next run without a date would count (up to the end of its last complete period). */
+    public function due(): string
+    {
+        $end = Carbon::createFromFormat('!Y-m-d', $this->defaultDate(), config('magicor.incentive_timezone'))->addDay()->setTimezone(config('app.timezone'));
+
+        return $this->newInflow($this->wallets->system(DemoAccountType::ClubFund), $end);
     }
 
     private function completed(): Builder

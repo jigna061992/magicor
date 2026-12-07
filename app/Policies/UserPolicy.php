@@ -14,25 +14,5 @@ class UserPolicy
         return $actor->isSuperAdmin();
     }
 
-    /**
-     * A Super Admin can activate/deactivate Normal Users.
-     * They cannot change their own status or another Super Admin's status,
-     * so the system can never be left without an active admin.
-     */
-    public function updateStatus(User $actor, User $target): bool
-    {
-        return $actor->isSuperAdmin()
-            && ! $target->isSuperAdmin()
-            && ! $target->isRoot()
-            && $target->deleted_at === null
-            && $actor->isNot($target);
-    }
-
-    /**
-     * Only an account that was deactivated first can be deleted.
-     */
-    public function delete(User $actor, User $target): bool
-    {
-        return $this->updateStatus($actor, $target) && ! $target->is_active;
-    }
+    // No updateStatus or delete: the admin only looks at members, it does not change them (client 2026-12-06).
 }

@@ -24,7 +24,7 @@
                 <thead class="bg-white/5 text-mist-200">
                     <tr>
                         <th scope="col" class="px-3 py-2.5 pl-6 font-medium">{{ __('Day') }}</th>
-                        @foreach ([__('New Club Fund'), __('To share'), __('Tier 1'), __('Tier 2'), __('Tier 3'), __('Paid'), __('Not paid')] as $heading)
+                        @foreach ([__('New Club Fund'), __('To share'), \App\Models\DirectReferralIncentiveSetting::rank(1), \App\Models\DirectReferralIncentiveSetting::rank(2), \App\Models\DirectReferralIncentiveSetting::rank(3), __('Paid'), __('Not paid')] as $heading)
                             <th scope="col" class="px-3 py-2.5 text-right font-medium">{{ $heading }}</th>
                         @endforeach
                         <th scope="col" class="px-3 py-2.5 pr-6 font-medium">{{ __('Status') }}</th>
