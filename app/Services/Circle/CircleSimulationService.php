@@ -153,7 +153,8 @@ class CircleSimulationService
                 $this->recycles->startRecycle($board, $position);
 
                 // Flow p.1 + client answer Q7: after EVERY board the ID also goes to the direct sponsor's board.
-                return [new PendingPlacement($owner, $circle->level, 1, PlacementSource::SponsorRecycle, $board, $position)];
+                // Client 2026-12-08: the ID that moves is the one that filled this position, never the board owner's.
+                return [new PendingPlacement($position->filledBy ?? $owner, $circle->level, 1, PlacementSource::SponsorRecycle, $board, $position, anchor: $owner)];
 
             case PositionAction::StartNextCircle:
                 if (! $upgraded = $this->upgrades->initializeNextCircle($board, $position)) {
@@ -166,11 +167,13 @@ class CircleSimulationService
 
             case PositionAction::SponsorPlacement:
                 // Client answers Q2/Q3: the ID sits in Sponsor N's board; no direct amount.
-                return [new PendingPlacement($owner, $circle->level, (int) $outcome->targetN, PlacementSource::SponsorLevel, $board, $position)];
+                // Client 2026-12-08: the ID that filled the position moves; Sponsor N is counted from the board owner.
+                return [new PendingPlacement($position->filledBy ?? $owner, $circle->level, (int) $outcome->targetN, PlacementSource::SponsorLevel, $board, $position, anchor: $owner)];
 
             case PositionAction::DownlinePlacement:
                 // Client's picture 2026-12-02: N places down the first line under the member.
-                return [new PendingPlacement($owner, $circle->level, (int) $outcome->targetN, PlacementSource::DownlineLevel, $board, $position)];
+                // Client 2026-12-08: the ID that filled the position moves; Downline N is counted from the board owner.
+                return [new PendingPlacement($position->filledBy ?? $owner, $circle->level, (int) $outcome->targetN, PlacementSource::DownlineLevel, $board, $position, anchor: $owner)];
 
             default:
                 return [];

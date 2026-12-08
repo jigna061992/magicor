@@ -51,6 +51,6 @@ class WaitingPlacement extends Model
 
     public function toPlacement(): PendingPlacement
     {
-        return new PendingPlacement($this->member, $this->circle_level, $this->target_n, $this->source, $this->origin, $this->trigger);
+        return new PendingPlacement($this->member, $this->circle_level, $this->target_n, $this->source, $this->origin, $this->trigger, anchor: $this->origin->user);
     }
 }

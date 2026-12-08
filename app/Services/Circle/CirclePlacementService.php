@@ -87,7 +87,7 @@ class CirclePlacementService
                 $placement = array_shift($queue);
 
                 if ($arrivals !== null && $placement->source === PlacementSource::UpgradeEntry) {
-                    $arrivals[] = [$placement->member, $placement->level];
+                    $arrivals[] = [$placement->anchor, $placement->level];
                 }
 
                 if ($filled >= $limit) {
@@ -121,9 +121,9 @@ class CirclePlacementService
 
         if (! $target && $p->source !== PlacementSource::DownlineLevel) {
             $amount = Circle::where('level', $p->level)->value('amount');
-            $why = $this->sponsors->sponsorAt($p->member, $p->targetN)
-                ? "No active sponsor of {$p->member->name} from {$role} upwards has Circle {$p->level}"
-                : "No {$role} above {$p->member->name}";
+            $why = $this->sponsors->sponsorAt($p->anchor, $p->targetN)
+                ? "No active sponsor of {$p->anchor->name} from {$role} upwards has Circle {$p->level}"
+                : "No {$role} above {$p->anchor->name}";
 
             $this->history->recordCircleEvent($p->origin, null, CircleEventType::PlatformCredit,
                 "{$why}: "
@@ -136,9 +136,9 @@ class CirclePlacementService
         }
 
         if (! $board = $this->openBoard($target, $p->level)) {
-            $this->wait($p, $this->sponsors->downlineAt($p->member, $p->targetN)
-                ? "Nobody active from {$role} of {$p->member->name} downwards has Circle {$p->level} yet"
-                : "{$role} of {$p->member->name} has not joined yet");
+            $this->wait($p, $this->sponsors->downlineAt($p->anchor, $p->targetN)
+                ? "Nobody active from {$role} of {$p->anchor->name} downwards has Circle {$p->level} yet"
+                : "{$role} of {$p->anchor->name} has not joined yet");
 
             return null;
         }
@@ -156,18 +156,19 @@ class CirclePlacementService
     private function target(PendingPlacement $p): ?User
     {
         if ($p->source === PlacementSource::DownlineLevel) {
-            $downline = $this->sponsors->downlineAt($p->member, $p->targetN);
+            $downline = $this->sponsors->downlineAt($p->anchor, $p->targetN);
 
-            while ($downline && ! $this->openBoard($downline, $p->level)) {
+            // The moving ID never takes a seat on its own board: skip to the next one along the line.
+            while ($downline && ($downline->is($p->member) || ! $this->openBoard($downline, $p->level))) {
                 $downline = $this->sponsors->downlineAt($downline, 1);
             }
 
             return $downline;
         }
 
-        $sponsor = $this->sponsors->sponsorAt($p->member, $p->targetN);
+        $sponsor = $this->sponsors->sponsorAt($p->anchor, $p->targetN);
 
-        while ($sponsor && ! $this->openBoard($sponsor, $p->level)) {
+        while ($sponsor && ($sponsor->is($p->member) || ! $this->openBoard($sponsor, $p->level))) {
             $sponsor = $this->sponsors->sponsorAt($sponsor, 1);
         }
 
@@ -197,8 +198,9 @@ class CirclePlacementService
             'circle_id' => $p->origin->circle_id,
             'target_n' => $p->targetN,
             'amount' => $p->origin->circle->amount,
-            'owner_id' => $p->member->id,
-            'incoming_user_id' => $p->trigger?->filled_by_user_id,
+            'owner_id' => $p->anchor->id,                 // the board owner whose recycle sent the ID on
+            // incoming_user_id below is the member whose ID moves
+            'incoming_user_id' => $p->member->id,
             'source_membership_id' => $p->origin->id,
             'source_position_id' => $p->trigger?->id,
             'destination_owner_id' => $destination?->id,
@@ -240,7 +242,8 @@ class CirclePlacementService
                 foreach ($arrivals as [$member, $level]) {
                     foreach ($this->sponsors->isDownlineOf($member) as $n => $waiterId) {
                         // "<=": who waits for Downline 2 also takes Downline 3, 4 … when Downline 2 cannot receive it.
-                        $any->orWhere(fn ($one) => $one->where('source', PlacementSource::DownlineLevel)->where('circle_level', $level)->where('target_n', '<=', $n)->where('member_id', $waiterId));
+                        $any->orWhere(fn ($one) => $one->where('source', PlacementSource::DownlineLevel)->where('circle_level', $level)->where('target_n', '<=', $n)
+                            ->whereHas('origin', fn ($o) => $o->where('user_id', $waiterId)));   // the board owner waits, whoever's ID moves
                     }
                 }
             }))
