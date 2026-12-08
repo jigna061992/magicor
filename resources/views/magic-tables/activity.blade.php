@@ -85,7 +85,7 @@ $td = 'px-3 py-3 first:pl-6 last:pr-6';
         <section class="magic-panel">
             <x-spin-border />
             <h2 class="p-5 font-semibold text-white sm:px-6">{{ __('Your seats on other tables') }}</h2>
-            <p class="-mt-3 px-5 pb-4 text-sm text-mist-200 sm:px-6">{{ __('When you reach a circle you take a seat on the oldest open table of that level, in activation order. The seat amount is paid from your Main Wallet.') }}</p>
+            <p class="-mt-3 px-5 pb-4 text-sm text-mist-200 sm:px-6">{{ __('When position 1 of a circle fills with your ID, you take the next seat of the oldest open table of that level. You pay nothing for a Magic Table.') }}</p>
             @if ($taken->isEmpty())
                 <p class="border-t border-white/10 px-6 py-8 text-center text-sm text-mist-200">{{ __('You have not taken a seat yet.') }}</p>
             @else
@@ -102,7 +102,7 @@ $td = 'px-3 py-3 first:pl-6 last:pr-6';
                                     <td class="{{ $td }} whitespace-nowrap">{{ __('Table :n', ['n' => $seat->magicTable->circle->level]) }}</td>
                                     <td class="{{ $td }}">{{ $seat->magicTable->user->username ?? $seat->magicTable->user->name }}</td>
                                     <td class="{{ $td }}">{{ $seat->position_no }} · {{ $goesTo[$seat->position_no][0] ?? '' }}</td>
-                                    <td class="{{ $td }} whitespace-nowrap tabular-nums text-white">{{ number_format((float) $seat->magicTable->circle->amount, 2) }} <small class="text-gold-200">{{ $usdt }}</small></td>
+                                    <td class="{{ $td }} whitespace-nowrap tabular-nums text-white">{{ number_format(0, 2) }} <small class="text-gold-200">{{ $usdt }}</small></td>
                                 </tr>
                             @endforeach
                         </tbody>

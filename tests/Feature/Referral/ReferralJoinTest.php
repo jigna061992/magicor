@@ -179,7 +179,7 @@ class ReferralJoinTest extends TestCase
 
         $this->assertTrue(CircleEvent::where('user_id', $s->id)->where('type', CircleEventType::PlacementPending->value)
             ->where('description', 'like', '%has not joined yet%')->exists());
-        $this->assertSame(10.0, app(CompanyAccountService::class)->systemBalances()['pending_rules']);
+        $this->assertSame(5.0, app(CompanyAccountService::class)->systemBalances()['pending_rules']);
     }
 
     /** Client's logic brief §4: a new Circle 2 puts the ID on the direct sponsor's Circle 2 board. */

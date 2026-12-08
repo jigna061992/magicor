@@ -6,6 +6,7 @@ use App\Enums\CircleEventType;
 use App\Models\Circle;
 use App\Models\CircleEvent;
 use App\Models\MagicTable;
+use App\Models\MagicTablePosition;
 use App\Services\MagicTable\MagicTableService;
 use App\Services\Wallet\CompanyAccountService;
 use Illuminate\Console\Command;
@@ -13,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Opens Magic Tables that were due before the module existed, in their original order, then seats the members in
- * activation order (client 2026-12-06). Running it again does nothing.
+ * Opens Magic Tables that were due before the module existed, in their original order; each opening fills the next
+ * seat of the oldest open table (client 2026-12-08). Running it again does nothing.
  */
 class StartWaitingMagicTables extends Command
 {
@@ -31,12 +32,14 @@ class StartWaitingMagicTables extends Command
                 ->unique('circle_position_id')
                 ->reject(fn (CircleEvent $event) => MagicTable::where('circle_position_id', $event->circle_position_id)->exists());
 
+            $before = MagicTablePosition::count();
+
             foreach ($events as $event) {
                 $board = $event->membership()->with('circle', 'user')->firstOrFail();
                 $tables->start($board, $board->positions()->findOrFail($event->circle_position_id));
             }
 
-            $seated = $tables->fillAll();
+            $seated = MagicTablePosition::count() - $before;
             $balances = $company->systemBalances();
 
             if ($balances['circulation'] !== 0.0 || $balances['magic_table'] !== 0.0) {

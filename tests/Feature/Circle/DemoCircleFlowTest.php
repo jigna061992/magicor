@@ -92,7 +92,7 @@ class DemoCircleFlowTest extends TestCase
     public function test_join_button_places_the_id_and_pays_by_position(): void
     {
         $a = $this->joined($this->root, 'Member A');
-        $this->assertSame([0.0, 5.0], [$this->systems()['magic_table'], $this->systems()['pending_rules']]);   // root opens the first Table 1
+        $this->assertSame([0.0, 5.0], [$this->systems()['magic_table'], $this->systems()['club_fund']]);   // seat 1 of the root's Table 1
         $this->assertSame(0.0, $this->wallet($this->root)['balance']);
 
         $this->joined($this->root, 'Member B');
@@ -116,13 +116,13 @@ class DemoCircleFlowTest extends TestCase
         $this->joined($this->root, 'M5');                                 // position 2: 5 + 5 pays for Circle 2
         $this->assertSame(0.0, $this->wallet($this->root)['held']);
         $this->assertSame(20.0, $this->company());                        // join 5 + recycle 5 + Circle 2 entry 10: the root has no sponsor
-        $this->assertSame(5.0, $this->systems()['pending_rules']);       // only the first ID of Magic Table 1 (PBR-15)
+        $this->assertSame(0.0, $this->systems()['pending_rules']);
         $this->assertTrue(CircleMembership::where('user_id', $this->root->id)->whereHas('circle', fn ($q) => $q->where('level', 2))->exists());
 
         $this->joined($this->root, 'M6');
         $this->joined($this->root, 'M7');                                 // Recycle 2 position 1
         $this->assertSame(10.0, $this->systems()['club_fund']);           // Recycle 2 position 1, and seat 1 of the root's Magic Table
-        $this->assertSame(10.0, $this->wallet($this->root)['received']);  // the returned amount, and the root's Magic Table seat 3
+        $this->assertSame(5.0, $this->wallet($this->root)['received']);   // the returned amount; the root's table has one seat so far
     }
 
     public function test_every_demo_credit_is_accounted_for_in_a_larger_tree(): void
@@ -210,10 +210,10 @@ class DemoCircleFlowTest extends TestCase
         DemoLedgerEntry::where('category', LedgerCategory::CircleUpgrade->value)->toBase()->update(['to_account_id' => $pending->id]);
         DemoLedgerEntry::where('category', LedgerCategory::CompanyAllocation->value)->where('amount', 10)->toBase()->delete();
         DB::table('circle_placement_events')->where('kind', 'upgrade_entry')->delete();
-        $this->assertSame([15.0, 0.0], [$this->systems()['pending_rules'], $this->systems()['circulation']]);
+        $this->assertSame([10.0, 0.0], [$this->systems()['pending_rules'], $this->systems()['circulation']]);
 
         $this->artisan('magicor:release-upgrades')->expectsOutputToContain('1 waiting')->assertSuccessful();
-        $this->assertSame([5.0, 0.0], [$this->systems()['pending_rules'], $this->systems()['circulation']]);
+        $this->assertSame([0.0, 0.0], [$this->systems()['pending_rules'], $this->systems()['circulation']]);
         $this->assertSame($company, $this->company());
 
         $this->artisan('magicor:release-upgrades')->expectsOutputToContain('0 waiting')->assertSuccessful();

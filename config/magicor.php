@@ -26,7 +26,7 @@ return [
     | Demo credits a new account starts with, enough for one activation. Not real USDT.
     | Set to 0 when the admin should give the credits by hand.
     */
-    'demo_start_credits' => (float) env('MAGICOR_DEMO_START_CREDITS', 10),
+    'demo_start_credits' => (float) env('MAGICOR_DEMO_START_CREDITS', 5),
 
     /*
     | How the Club Fund is divided, in percent (Poster p.31). The Direct Referral Incentive (50%) is edited by the admin,

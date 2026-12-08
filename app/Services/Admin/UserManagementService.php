@@ -66,7 +66,6 @@ class UserManagementService
 
             if ($user->is_active) {
                 $this->placements->placeWaiting();
-                app(\App\Services\MagicTable\MagicTableService::class)->fillAll();   // an active member again takes their Magic Table seats
 
                 // An active direct again: circle income of the sponsor that waited for it may be released (client 2026-12-05)
                 if ($user->sponsor_id && $user->isActivated()) {

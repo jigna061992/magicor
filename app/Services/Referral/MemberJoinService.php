@@ -10,7 +10,6 @@ use App\Services\Circle\CircleEligibilityService;
 use App\Services\Circle\CirclePlacementService;
 use App\Services\Circle\CircleSimulationService;
 use App\Services\Circle\PendingPlacement;
-use App\Services\MagicTable\MagicTableService;
 use App\Services\Wallet\DemoCreditService;
 use App\Services\Wallet\DemoWalletService;
 use DomainException;
@@ -31,7 +30,6 @@ class MemberJoinService
         private readonly DemoWalletService $wallets,
         private readonly DemoCreditService $credits,
         private readonly CircleEligibilityService $eligibility,
-        private readonly MagicTableService $tables,
     ) {
     }
 
@@ -151,9 +149,6 @@ class MemberJoinService
             $filled = $this->placement->process(
                 new PendingPlacement($member, 1, 1, PlacementSource::DirectReferral, $board)
             );
-
-            // Magic Tables: the new member (and anyone who reached a new circle) takes the next free seats, in activation order
-            $this->tables->fillAll();
 
             // The sponsor has an activated direct now: circle income that waited for it is released.
             if ($sponsor) {

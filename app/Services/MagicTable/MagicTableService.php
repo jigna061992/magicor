@@ -25,10 +25,9 @@ use Illuminate\Support\Facades\DB;
  * Confirmed: Circle N's first position starts the owner's Magic Table N (Flow p.3). Seat 1 → Club Fund, seat 2 →
  * Activation Fund, seat 3 → the owner's income, then the table closes (Flow p.3, Poster p.25).
  *
- * Who sits where (client 2026-12-06): no sponsor or referral plays a part. The Root never takes a seat (client 2026-12-07). The oldest open table of a level is filled
- * first, by the members who reached that circle, in the order they ACTIVATED their ID. Each member sits once per level,
- * never on their own table. The seat amount is taken from the member's own demo wallet; when the wallet has less,
- * the missing demo credits are given first ("demo usdt ocha ade to vadhare lai ne").
+ * Who sits where (client 2026-12-08): members pay only for circles, never for a Magic Table. Each time position 1 of a
+ * circle opens a table, that circle amount takes the next seat of the OLDEST open table of the level, and the member
+ * who filled the position is recorded on the seat. So a table gets its three seats before the next one gets any.
  */
 class MagicTableService
 {
@@ -62,54 +61,15 @@ class MagicTableService
             ]);
             $this->history->recordCircleEvent($board, $trigger, CircleEventType::MagicTableTriggered, "Magic Table {$circle->level} opened", $circle->amount);
 
-            // Seats are now paid by the members who sit; what the opening amount pays for is not confirmed (PBR-15)
-            $this->distribution->holdTableOpening($board, $trigger);
-            $this->fillSeats($circle);
+            if ($member = $trigger->filledBy) {
+                $this->seatOnOldest($circle, $member, $board);
+            } else {
+                // A position filled without a member (simulation helper only): the amount waits
+                $this->distribution->holdTableOpening($board, $trigger);
+            }
 
             return $own;
         });
-    }
-
-    /**
-     * Fill the open tables of every level that has one. Called after every join, so new members get their seats.
-     *
-     * @return int seats filled
-     */
-    public function fillAll(): int
-    {
-        return DB::transaction(function () {
-            Circle::where('level', Circle::FIRST_LEVEL)->lockForUpdate()->first();   // same queue as joins
-
-            return Circle::whereHas('memberships')->orderBy('level')->get()->sum(fn (Circle $circle) => $this->fillSeats($circle));
-        });
-    }
-
-    /**
-     * Oldest open table first; for each seat the member who activated earliest and has no seat at this level yet.
-     *
-     * @return int seats filled
-     */
-    public function fillSeats(Circle $circle): int
-    {
-        $filled = 0;
-
-        while (true) {
-            $tables = MagicTable::where('circle_id', $circle->id)->where('status', MembershipStatus::Active->value)->orderBy('id')->get();
-            $seated = false;
-
-            foreach ($tables as $table) {
-                if ($member = $this->nextMember($circle, $table->user_id)) {
-                    $this->takeSeat($table, $member);
-                    $filled++;
-                    $seated = true;
-                    break;
-                }
-            }
-
-            if (! $seated) {
-                return $filled;
-            }
-        }
     }
 
     /**
@@ -188,26 +148,16 @@ class MagicTableService
             ->orderBy('join_sequence')->first();
     }
 
-    private function takeSeat(MagicTable $table, User $member): void
+    /** The opening amount fills the next seat of the oldest open table. No wallet is debited. */
+    private function seatOnOldest(Circle $circle, User $member, CircleMembership $from): void
     {
-        $circle = $table->circle;
-        $amount = (string) $circle->amount;
-        $board = $member->circleMemberships()->where('circle_id', $circle->id)->orderBy('id')->firstOrFail();
-        $wallet = $this->wallets->wallet($member);
-        $missing = round((float) $amount - $this->wallets->balance($wallet), 2);
-
-        if ($missing > 0) {
-            $this->wallets->giveCredits("credit:table:{$circle->level}:{$member->id}", $member, $missing, "Demo credits for the Magic Table {$circle->level} seat");
-        }
-
+        $table = MagicTable::where('circle_id', $circle->id)->where('status', MembershipStatus::Active->value)->orderBy('id')->firstOrFail();
         $seat = $table->positions()->create([
             'position_no' => $table->positions()->count() + 1,
             'filled_by_user_id' => $member->id,
             'filled_at' => now(),
         ]);
-        $this->wallets->transfer("table-entry:{$seat->id}", $wallet, $this->wallets->system(DemoAccountType::MagicTable), LedgerCategory::MagicTable,
-            $amount, $board, null, $member, "Magic Table {$circle->level}: seat {$seat->position_no} on the table of {$table->user->name}, paid from the demo wallet", null, $seat);
-        $this->distribution->distributeTableSeat($table, $seat, $board);
+        $this->distribution->distributeTableSeat($table, $seat, $from);
 
         $ownerBoard = $table->trigger->membership;
         $this->history->recordCircleEvent($ownerBoard, null, CircleEventType::MagicTableFilled,
