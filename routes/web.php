@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\SalaryController as AdminSalaryController;
 use App\Http\Controllers\Admin\ValueBackBonusController as AdminValueBackBonusController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FundController as AdminFundController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\CircleActivityController;
 use App\Http\Controllers\CircleController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\ValueBackBonusController;
 use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ActivationPaymentController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -44,10 +46,12 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/wallet', DemoWalletController::class)->name('wallet.index');
         Route::get('/referrals', [ReferralController::class, 'index'])->name('referrals.index');
         Route::get('/circle-eligibility', CircleEligibilityController::class)->name('circle-eligibility.index');
-
+        // The circles page is open before activation: Circle 1 shows the "Active" button that leads to the payment page.
+        Route::view('/circles', 'circles.index')->name('circles.index');
+        Route::get('/payment', [ActivationPaymentController::class, 'create'])->name('payments.create');
+        Route::post('/payment', [ActivationPaymentController::class, 'store'])->middleware('throttle:10,1')->name('payments.store');
         // After activation: the member's own circles, tables and funds (read only). Admins use /admin/circles.
         Route::middleware('activated')->group(function () {
-            Route::view('/circles', 'circles.index')->name('circles.index');
             Route::get('/circles/activity', [CircleActivityController::class, 'index'])->name('activity.index');
             Route::get('/circles/{level}', [CircleController::class, 'show'])->whereNumber('level')->name('circles.show');
             Route::get('/magic-tables', [MagicTableController::class, 'index'])->name('magic-tables.index');
@@ -92,6 +96,12 @@ Route::middleware(['auth', 'active', 'role:super_admin'])
         Route::get('/circle-eligibility', [CircleIncomeController::class, 'eligibility'])->name('circle-eligibility');
         Route::get('/activation-fund', [CircleIncomeController::class, 'activationFund'])->name('activation-fund');
         Route::get('/magic-tables', [MagicTableController::class, 'adminIndex'])->name('magic-tables.index');
+        // Manual USDT payments: the admin checks the transaction, then approves (activates the ID) or rejects.
+        Route::controller(AdminPaymentController::class)->prefix('payments')->name('payments.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/{payment}/approve', 'approve')->whereNumber('payment')->middleware('throttle:30,1')->name('approve');
+            Route::post('/{payment}/reject', 'reject')->whereNumber('payment')->middleware('throttle:30,1')->name('reject');
+        });
         Route::get('/company', CompanyAccountController::class)->name('company');
         Route::post('/company/share', [CompanyAccountController::class, 'moveShare'])->middleware('throttle:10,1')->name('company.share');
         Route::get('/funds', [AdminFundController::class, 'ledger'])->name('funds.index');

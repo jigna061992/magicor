@@ -78,6 +78,8 @@ $incomes = [
         <x-income-sources :sources="$sources" /> -->
 
 
+        {{-- Circle and Magic Table progress only make sense once the ID is active (client 2026-12-09). --}}
+        @if ($user->isActivated())
         <div class="grid gap-5 xl:grid-cols-2">
             <x-dash-card icon="circle" :title="__('Circle overview')">
                 <x-slot name="note">@if ($top) <a href="{{ $links['circles'] }}" class="{{ $link }}">{{ __('All circles') }}</a> @endif</x-slot>
@@ -139,6 +141,7 @@ $incomes = [
             </x-dash-card>
 
         </div>
+        @endif
 
         <div>
             <x-dash-card icon="rocket" :title="__('Activation Fund')">

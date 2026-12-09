@@ -235,12 +235,11 @@ class MemberAccountTest extends TestCase
         $amit = $this->amit();
         $this->assertSame(0.0, $this->balance($amit));
 
-        $this->actingAs($amit)->get('/dashboard')->assertOk()->assertSee('Your demo balance is 0.00 USDT. You need 5 demo USDT to activate.');
+        $this->actingAs($amit)->get('/dashboard')->assertOk()->assertDontSee('ACTIVATE ID');
         $this->post('/circles/join')->assertSessionHas('error');
         $this->assertFalse($amit->fresh()->isActivated());
         $this->assertSame(0, $amit->circleMemberships()->count());
 
-        $this->get('/dashboard')->assertSee('Another member can activate your ID');
 
         // Members are read only for the admin (client 2026-12-06): no demo credits from the admin
         $admin = User::factory()->superAdmin()->create();
@@ -263,10 +262,11 @@ class MemberAccountTest extends TestCase
         $amit = $this->amit();
         $this->actingAs($amit);
 
-        foreach (['/circles', '/circles/1', '/circles/activity', '/magic-tables', '/recycles', '/funds', '/funds/club'] as $page) {
+        foreach (['/circles/1', '/circles/activity', '/magic-tables', '/recycles', '/funds', '/funds/club'] as $page) {
             $this->get($page)->assertRedirect('/dashboard')->assertSessionHas('error');
         }
-        foreach (['/dashboard', '/wallet', '/referrals', '/profile'] as $page) {
+        // /circles is open: Circle 1 shows the "Active" button that leads to the payment page
+        foreach (['/dashboard', '/circles', '/wallet', '/referrals', '/profile'] as $page) {
             $this->get($page)->assertOk();
         }
         $this->post('/circles/join');

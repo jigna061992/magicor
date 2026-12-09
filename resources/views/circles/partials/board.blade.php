@@ -1,8 +1,13 @@
 {{--
     Shared circle boards (15 circles × 3 positions). Used inside Livewire views.
     Expects: $overview (CircleOverviewService::forUser), $detailsUrl (level => link). View only: boards fill automatically on joins.
+    Member page only (optional): $memberMode = true, $activateUrl (payment page), $activateBlocked (why the ID cannot be activated now).
+    In member mode "View circle" is locked until the circle has started; Circle 1 shows "Active" (opens the payment page) until then.
 --}}
 @php
+    $memberMode = $memberMode ?? false;
+    $activateUrl = $activateUrl ?? null;
+    $activateBlocked = $activateBlocked ?? false;
     $labels = ['not_started' => __('Not started'), 'active' => __('Active'), 'rule_pending' => __('Rule Pending'), 'completed' => __('Completed')];
 @endphp
 
@@ -21,10 +26,13 @@
                 $current->recycle_no === 1 => __(':n of 2 positions ready', ['n' => min(2, $filled)]),
                 default => __('In Recycle 1'),
             };
+            $needsPayment = $memberMode && ! $current && $circle->level === 1;
+            $locked = $memberMode && ! $current;
         @endphp
 
         <x-orb-card wire:key="circle-{{ $circle->id }}" :level="$circle->level" :name="$circle->name" :amount="number_format((float) $circle->amount)" :ribbon="$labels[$item['status']]"
-                    :started="(bool) $current" :done="$item['status'] === 'completed'" :seats="$current?->seatStates() ?? []" :count="$filled" :href="$detailsUrl($circle->level)">
+                    :started="(bool) $current" :done="$item['status'] === 'completed'" :seats="$current?->seatStates() ?? []" :count="$filled" :href="$detailsUrl($circle->level)"
+                    :disabled="$locked && (! $needsPayment || $activateBlocked)" :action-href="$needsPayment && ! $activateBlocked ? $activateUrl : null" :action-label="$needsPayment ? __('Active') : null">
             <dl class="w-full max-w-[16rem] space-y-1 text-sm">
                 @foreach ([
                     [__('Amount'), number_format((float) $circle->amount).' USDT'],
@@ -52,7 +60,7 @@
                     @endforeach
                 </ol>
             @else
-                <p class="mt-3 text-xs text-mist-300">{{ $circle->level === 1 ? __('Starts when the member joins') : __('Starts by automatic upgrade only') }}</p>
+                <p class="mt-3 text-xs text-mist-300">{{ $circle->level === 1 ? ($memberMode ? __('Starts after your 5 USDT payment is approved') : __('Starts when the member joins')) : __('Starts by automatic upgrade only') }}</p>
             @endif
 
             <span class="h-4"></span>

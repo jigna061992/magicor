@@ -226,6 +226,16 @@
     .orb[data-started='0'] .orb-disc { filter: saturate(.55) brightness(.82); }
     .orb[data-done='1'] .orb-ring { animation: none; background: linear-gradient(160deg, #6ee7b7, #10b981); filter: drop-shadow(0 0 8px #10b981); }
 
+    /* The disc itself moves too (client 2026-12-09): it breathes slowly and a soft shine sweeps across it. Text stays upright. */
+    .orb[data-started='1'] .orb-disc { overflow: hidden; animation: orb-breathe 4.5s ease-in-out infinite; }
+    .orb[data-started='1'] .orb-disc > * { position: relative; }
+    .orb[data-started='1'] .orb-disc::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / .3) 50%, transparent 62%);
+        transform: translateX(-100%);
+        animation: orb-shine 3.6s ease-in-out infinite;
+    }
+
     /* Phones: two small cards per row. Each state has its own frame. */
     @media (max-width: 767px) {
         .orb-compact { --orb: 8.25rem; }   /* ring: 98px */
@@ -293,6 +303,8 @@
     @keyframes magic-spin { to { transform: rotate(360deg); } }
     @keyframes magic-drift { to { transform: translateY(420px); } }
     @keyframes magic-pulse { from { transform: scale(1); opacity: .9; } 70%, to { transform: scale(1.45); opacity: 0; } }
+    @keyframes orb-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    @keyframes orb-shine { 0%, 35% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
 }
 
 @media (prefers-reduced-motion: reduce) {

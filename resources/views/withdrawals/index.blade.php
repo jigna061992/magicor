@@ -10,25 +10,13 @@
 
     <x-demo-credits-notice class="mb-4" />
 
-    <div class="mb-5 grid grid-cols-2 gap-3.5 md:mb-7 md:gap-5 lg:grid-cols-4">
-        <x-stat-card compact icon="coins" :label="__('Pending income')" :value="number_format((float) $income['pending'], 2)" :unit="$usdt" :hint="__('All your income, waiting here')" />
+    <div class="mb-5 grid grid-cols-1 gap-3.5 sm:grid-cols-3 md:mb-7 md:gap-5">
         <x-stat-card compact icon="bank" :label="__('On hold')" :value="number_format((float) $income['on_hold'], 2)" :unit="$usdt" :hint="__('Circle income that needs more direct referrals')" />
         <x-stat-card compact icon="rocket" :label="__('Activation Fund')" :value="number_format($wallet['activation_balance'], 2)" :unit="$usdt" :hint="__('Your own Activation Fund balance')" />
-        <x-stat-card compact icon="check" :label="__('Available to withdraw')" :value="number_format((float) $income['withdrawable'], 2)" :unit="$usdt" :hint="__('You have :n activated direct referrals', ['n' => $income['directs']])" />
+        <x-stat-card compact icon="check" :label="__('Available to withdraw')" :value="number_format((float) $quote['available'], 2)" :unit="$usdt" :hint="__('After Club Fund share. You have :n activated direct referrals', ['n' => $income['directs']])" />
     </div>
 
     @php
-        $bySource = collect($income['sources'])->keyBy('source');
-        $card = fn (string $source, string $label) => $bySource->get($source) ?? [
-            'source' => $source, 'label' => $label, 'earned' => '0.00', 'withdrawn' => '0.00', 'pending' => '0.00', 'withdrawable' => '0.00',
-            'eligible' => true, 'directs_needed' => str_starts_with($source, 'circle:') ? (int) substr($source, 7) : 0,
-        ];
-        $groups = [
-            [__('Bonus income'), collect([
-                ['direct_referral_incentive', __('Direct Referral Incentive')], ['value_back_bonus', __('Value Back Bonus')],
-                ['royalty', __('Royalty')], ['salary', __('Salary')],
-            ])->map(fn ($b) => $card($b[0], $b[1]))],
-        ];
         $held = collect($income['sources'])->filter(fn ($s) => ! $s['eligible'] && bccomp($s['pending'], '0', 2) > 0);
     @endphp
 
@@ -40,97 +28,68 @@
     @endif
 
     <section class="mb-5 md:mb-7">
-        <p class="mb-3 text-xs text-mist-300">{{ __('Nothing is taken from your income until you withdraw. When you withdraw circle or Magic Table income, 50% goes to the Club Fund and the other 50% is split 5% Company, 10% your Activation Fund and 85% to you. Bonuses can be withdrawn at any time.') }}</p>
-        @foreach ($groups as [$title, $items])
-            <h2 class="mb-2 mt-5 font-semibold text-white">{{ $title }}</h2>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                @foreach ($items as $row)
-                    @php $onHold = ! $row['eligible'] && bccomp($row['pending'], '0', 2) > 0; @endphp
-                    <div class="magic-panel p-4 {{ $onHold ? 'ring-1 ring-amber-300/50' : '' }}">
-                        <div class="text-sm font-semibold text-white">{{ $row['label'] }}</div>
-                        <div class="mt-1 text-2xl font-bold tabular-nums {{ $onHold ? 'text-amber-300' : 'text-white' }}">{{ number_format((float) $row['pending'], 2) }} <small class="text-[11px] font-semibold text-gold-200">{{ $usdt }}</small></div>
-                        <div class="mt-1 text-xs text-mist-300">{{ __('Earned :e · Withdrawn :w', ['e' => number_format((float) $row['earned'], 2), 'w' => number_format((float) $row['withdrawn'], 2)]) }}</div>
-                        @if ($onHold)
-                            <div class="mt-2 text-xs font-semibold text-amber-300">{{ __('On hold: needs :n activated directs, you have :have. Refer members first.', ['n' => $row['directs_needed'], 'have' => $income['directs']]) }}</div>
-                        @elseif (bccomp($row['pending'], '0', 2) > 0)
-                            <div class="mt-2 text-xs font-semibold text-emerald-300">{{ __('Can be withdrawn') }}</div>
-                        @endif
-                    </div>
-                @endforeach
-            </div>
-        @endforeach
+        <p class="mb-3 text-xs text-mist-300">{{ __('Nothing is taken from your income until you withdraw. Available to withdraw is shown after the 50% Club Fund share of circle and Magic Table income. From the amount you withdraw, 5% goes to the Company, 10% to your Activation Fund and 85% to you. Bonuses can be withdrawn at any time.') }}</p>
     </section>
 
     
 <section class="magic-neon mb-5 p-4 sm:p-6 md:mb-7"
          x-data="{
-            amount: @js(old('amount', number_format((float) $income['withdrawable'], 2, '.', ''))),
-            max: {{ (float) $income['withdrawable'] }},
+            amount: @js(old('amount', $quote['available'])),
+            max: {{ (float) $quote['available'] }},
+            incomeMax: {{ (int) round((float) $quote['income_available'] * 100) }},
+            incomeGross: {{ (int) round((float) $quote['income_gross'] * 100) }},
+            bonusMax: {{ (int) round((float) $quote['bonus_available'] * 100) }},
+            bonusGross: {{ (int) round((float) $quote['bonus_gross'] * 100) }},
             bonusClub: {{ (int) config('magicor.withdrawal.bonus_club_percent', 0) }},
             showBreakdown: false,
-
-            sources: @js(collect($income['sources'])->map(fn ($s) => [
-                'income' => str_contains($s['source'], ':'),
-                'w' => (int) round((float) $s['withdrawable'] * 100)
-            ])->values()),
 
             cents(v) {
                 return Math.round(v * 100);
             },
 
-            get gross() {
+            {{-- All values below are in cents. The server calculates them again on submit. --}}
+            get entered() {
                 const v = parseFloat(this.amount);
                 return isNaN(v) ? 0 : this.cents(v);
             },
 
             get fromIncome() {
-                let left = this.gross;
-                let sum = 0;
-
-                for (const s of this.sources) {
-                    const t = Math.min(left, s.w);
-                    if (s.income) sum += t;
-                    left -= t;
-                }
-
-                return sum;
+                return Math.min(this.entered, this.incomeMax);
             },
 
-            part(gross, pct) {
-                const rest = Math.floor(gross * (100 - pct) / 100);
-                const company = Math.floor(rest * 5 / 100 + 0.5);
-                const activation = Math.floor(rest * 10 / 100 + 0.5);
-
-                return {
-                    club: gross - rest,
-                    company,
-                    activation,
-                    net: rest - company - activation
-                };
+            get fromBonus() {
+                return this.entered - this.fromIncome;
             },
 
-            get a() {
-                return this.part(this.fromIncome, 50);
+            grossFor(net, netMax, grossMax, pct) {
+                if (net <= 0) return 0;
+                if (net >= netMax) return grossMax;
+                return Math.ceil(net * 100 / (100 - pct));
             },
 
-            get b() {
-                return this.part(this.gross - this.fromIncome, this.bonusClub);
+            get gross() {
+                return this.grossFor(this.fromIncome, this.incomeMax, this.incomeGross, 50)
+                     + this.grossFor(this.fromBonus, this.bonusMax, this.bonusGross, this.bonusClub);
             },
 
             get club() {
-                return this.a.club + this.b.club;
+                return this.gross - this.entered;
+            },
+
+            fee(c, pct) {
+                return Math.floor(c * pct / 100 + 0.5);
             },
 
             get company() {
-                return this.a.company + this.b.company;
+                return this.fee(this.fromIncome, 5) + this.fee(this.fromBonus, 5);
             },
 
             get activation() {
-                return this.a.activation + this.b.activation;
+                return this.fee(this.fromIncome, 10) + this.fee(this.fromBonus, 10);
             },
 
             get net() {
-                return this.a.net + this.b.net;
+                return this.entered - this.company - this.activation;
             },
 
             show(c) {
@@ -141,8 +100,8 @@
             },
 
             get valid() {
-                return this.gross > 0 &&
-                       this.gross <= this.cents(this.max);
+                return this.entered > 0 &&
+                       this.entered <= this.cents(this.max);
             }
          }">
 
@@ -155,7 +114,7 @@
         </h2>
     </div>
 
-    @if ((float) $income['withdrawable'] <= 0)
+    @if ((float) $quote['available'] <= 0)
 
         <p class="text-sm text-mist-200">
             {{ __('There is no income that can be withdrawn now.') }}
@@ -177,7 +136,7 @@
                        class="mb-1 block text-sm text-mist-200">
 
                     {{ __('Amount (up to :max)', [
-                        'max' => number_format((float) $income['withdrawable'], 2)
+                        'max' => number_format((float) $quote['available'], 2)
                     ]) }}
 
                 </label>
@@ -217,7 +176,7 @@
                    class="mt-1 text-sm text-rose-300">
 
                     {{ __('Enter an amount between 0.01 and :max.', [
-                        'max' => number_format((float) $income['withdrawable'], 2)
+                        'max' => number_format((float) $quote['available'], 2)
                     ]) }}
 
                 </p>
@@ -257,26 +216,21 @@
 
                 <dl class="grid gap-3 text-sm">
 
-                    {{-- Amount --}}
+                    {{-- Information: income used and the Club Fund share --}}
                     <div class="flex justify-between gap-3">
-                        <dt class="text-mist-200">
-                            {{ __('Withdrawal Amount') }}
-                        </dt>
-
-                        <dd class="font-bold tabular-nums text-white"
-                            x-text="show(gross)">
-                        </dd>
+                        <dt class="text-mist-300">{{ __('Total income used') }}</dt>
+                        <dd class="tabular-nums text-mist-200" x-text="show(gross)"></dd>
                     </div>
 
-                    {{-- Club Fund --}}
                     <div class="flex justify-between gap-3">
-                        <dt class="text-mist-200">
-                            {{ __('Club Fund (50%)') }}
-                        </dt>
+                        <dt class="text-mist-300">{{ __('Club Fund share (already deducted)') }}</dt>
+                        <dd class="tabular-nums text-mist-200">− <span x-text="show(club)"></span></dd>
+                    </div>
 
-                        <dd class="font-bold tabular-nums text-rose-300">
-                            − <span x-text="show(club)"></span>
-                        </dd>
+                    {{-- Amount --}}
+                    <div class="flex justify-between gap-3 border-t border-white/15 pt-3">
+                        <dt class="font-semibold text-white">{{ __('Withdrawal Amount') }}</dt>
+                        <dd class="font-bold tabular-nums text-white" x-text="show(entered)"></dd>
                     </div>
 
                     {{-- Company --}}

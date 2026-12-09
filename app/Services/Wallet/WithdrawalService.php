@@ -64,7 +64,7 @@ class WithdrawalService
         }
 
         $one = $this->split($income, self::CLUB_PERCENT);
-        $two = $this->split($bonus, (string) config('magicor.withdrawal.bonus_club_percent', 0));
+        $two = $this->split($bonus, $this->bonusClubPercent());
 
         $sum = [];
         foreach ($one as $key => $value) {
@@ -75,6 +75,68 @@ class WithdrawalService
     }
 
     /**
+     * What the member can ask for now: the withdrawable income without the Club Fund share.
+     * The "*_gross" values are before that share, the "*_available" values after it.
+     *
+     * @param  array<string, mixed>  $summary  WithdrawableIncomeService::summary()
+     * @return array{income_gross: string, bonus_gross: string, income_available: string, bonus_available: string, available: string}
+     */
+    public function quote(array $summary): array
+    {
+        // $summary['withdrawable'] is already limited to the wallet balance.
+        $left = $summary['withdrawable'];
+        $gross = ['income' => '0.00', 'bonus' => '0.00'];
+        foreach ($summary['sources'] as $source) {
+            $part = $this->smaller($source['withdrawable'], $left);
+            $pool = str_contains($source['source'], ':') ? 'income' : 'bonus';
+            $gross[$pool] = bcadd($gross[$pool], $part, 2);
+            $left = bcsub($left, $part, 2);
+        }
+
+        $income = $this->split($gross['income'], self::CLUB_PERCENT);
+        $bonus = $this->split($gross['bonus'], $this->bonusClubPercent());
+        $incomeAvailable = bcsub($income['amount'], $income['club_share'], 2);
+        $bonusAvailable = bcsub($bonus['amount'], $bonus['club_share'], 2);
+
+        return [
+            'income_gross' => $gross['income'], 'bonus_gross' => $gross['bonus'],
+            'income_available' => $incomeAvailable, 'bonus_available' => $bonusAvailable,
+            'available' => bcadd($incomeAvailable, $bonusAvailable, 2),
+        ];
+    }
+
+    private function bonusClubPercent(): string
+    {
+        return (string) config('magicor.withdrawal.bonus_club_percent', 0);
+    }
+
+    private function smaller(string $a, string $b): string
+    {
+        return bccomp($a, $b, 2) > 0 ? $b : $a;
+    }
+
+    /**
+     * The amount to take from a pool so that $net remains after the Club Fund share.
+     * Taking everything also takes the odd cent, which goes to the Club Fund.
+     */
+    private function grossFor(string $net, string $netMax, string $grossMax, string $clubPercent): string
+    {
+        if (bccomp($net, '0', 2) <= 0) {
+            return '0.00';
+        }
+        if (bccomp($net, $netMax, 2) >= 0) {
+            return $grossMax;
+        }
+
+        $keep = 100 - (int) $clubPercent;
+        $cents = intdiv((int) bcmul($net, '100', 0) * 100 + $keep - 1, $keep);
+
+        return bcdiv((string) $cents, '100', 2);
+    }
+
+    /**
+     * @param  string  $amount  The amount after the Club Fund share, as shown in "Available to withdraw".
+     *
      * @throws DomainException
      */
     public function withdraw(User $member, string $amount): Withdrawal
@@ -88,21 +150,28 @@ class WithdrawalService
             $wallet = DemoAccount::whereKey($this->wallets->wallet($member)->id)->lockForUpdate()->firstOrFail();
             $summary = $this->income->summary($member);
 
-            if (bccomp($amount, '0', 2) <= 0 || bccomp($amount, $summary['withdrawable'], 2) > 0) {
-                throw new DomainException(__('You can withdraw up to :available demo USDT now. Income of a circle stays on hold until you have as many activated direct referrals as the circle number.', ['available' => number_format((float) $summary['withdrawable'], 2)]));
+            $quote = $this->quote($summary);
+
+            if (bccomp($amount, '0', 2) <= 0 || bccomp($amount, $quote['available'], 2) > 0) {
+                throw new DomainException(__('You can withdraw up to :available demo USDT now. Income of a circle stays on hold until you have as many activated direct referrals as the circle number.', ['available' => number_format((float) $quote['available'], 2)]));
             }
 
-            // Take the amount from the sources that may be withdrawn, in the order of WithdrawableIncomeService.
-            $left = bcadd($amount, '0', 2);
+            // The member asks for an amount after the Club Fund share: work out how much income that uses.
+            $fromIncome = $this->smaller(bcadd($amount, '0', 2), $quote['income_available']);
+            $fromBonus = bcsub($amount, $fromIncome, 2);
+            $left = [
+                'income' => $this->grossFor($fromIncome, $quote['income_available'], $quote['income_gross'], self::CLUB_PERCENT),
+                'bonus' => $this->grossFor($fromBonus, $quote['bonus_available'], $quote['bonus_gross'], $this->bonusClubPercent()),
+            ];
+
+            // Take it from the sources that may be withdrawn, in the order of WithdrawableIncomeService.
             $taken = [];
             foreach ($summary['sources'] as $source) {
-                if (bccomp($left, '0', 2) <= 0) {
-                    break;
-                }
-                $part = bccomp($source['withdrawable'], $left, 2) > 0 ? $left : $source['withdrawable'];
+                $pool = str_contains($source['source'], ':') ? 'income' : 'bonus';
+                $part = $this->smaller($source['withdrawable'], $left[$pool]);
                 if (bccomp($part, '0', 2) > 0) {
                     $taken[$source['source']] = $part;
-                    $left = bcsub($left, $part, 2);
+                    $left[$pool] = bcsub($left[$pool], $part, 2);
                 }
             }
 

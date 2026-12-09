@@ -17,12 +17,15 @@ use Illuminate\View\View;
  */
 class WithdrawalController extends Controller
 {
-    public function index(Request $request, DemoWalletService $wallets, \App\Services\Wallet\IncomeSourceService $sources, WithdrawableIncomeService $income): View
+    public function index(Request $request, DemoWalletService $wallets, \App\Services\Wallet\IncomeSourceService $sources, WithdrawableIncomeService $income, WithdrawalService $withdrawals): View
     {
+        $summary = $income->summary($request->user());
+
         return view('withdrawals.index', [
             'wallet' => $wallets->summary($request->user()),
             'sources' => $sources->forMember($request->user()),
-            'income' => $income->summary($request->user()),
+            'income' => $summary,
+            'quote' => $withdrawals->quote($summary),
             'withdrawals' => Withdrawal::where('user_id', $request->user()->id)->latest('id')->paginate(DemoWalletService::PER_PAGE),
         ]);
     }

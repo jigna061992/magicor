@@ -72,6 +72,17 @@ return [
     'withdrawal' => [
         'bonus_club_percent' => (int) env('MAGICOR_BONUS_CLUB_PERCENT', 0),
     ],
+        /*
+    | Manual USDT payment for activating Circle 1: the wallet members pay to.
+    */
+    'payment' => [
+        'wallet_address' => env('MAGICOR_PAY_WALLET', ''),
+        'network' => env('MAGICOR_PAY_NETWORK', 'BNB Smart Chain Testnet'),
+        // true = the page says this is a demo payment with test USDT and no real money.
+        'demo' => (bool) env('MAGICOR_PAY_DEMO', true),
+        // The admin opens a submitted transaction here: this URL + the hash. Use https://bscscan.com/tx/ on mainnet.
+        'explorer_tx_url' => env('MAGICOR_PAY_EXPLORER', 'https://testnet.bscscan.com/tx/'),
+    ],
 
     // Which day a Club Fund amount belongs to, and when the nightly run starts (client 2026-12-04).
     'incentive_timezone' => 'Asia/Kolkata',

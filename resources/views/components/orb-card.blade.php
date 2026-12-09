@@ -1,4 +1,4 @@
-@props(['level', 'name', 'amount', 'ribbon', 'started' => false, 'done' => false, 'seats' => [], 'count' => 0, 'href' => null])
+@props(['level', 'name', 'amount', 'ribbon', 'started' => false, 'done' => false, 'seats' => [], 'count' => 0, 'href' => null, 'actionHref' => null, 'actionLabel' => null, 'disabled' => false])
 
 {{--
     One circle or Magic Table in the grid. The slot holds the details.
@@ -30,8 +30,19 @@
         {{ $slot }}
     </div>
 
-    @if ($href)
-        <a href="{{ $href }}" aria-label="{{ __('View :name', ['name' => $name]) }}" class="relative z-[2] mt-auto inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-gold-400/50 px-5 text-sm font-semibold text-gold-200 transition hover:bg-gold-400 hover:text-brand-950 max-md:w-full max-md:rounded-xl max-md:px-2 max-md:text-xs md:min-h-0 md:py-2">
+    @php($button = 'relative z-[2] mt-auto inline-flex min-h-[2.75rem] items-center justify-center rounded-full border px-5 text-sm font-semibold transition max-md:w-full max-md:rounded-xl max-md:px-2 max-md:text-xs md:min-h-0 md:py-2')
+    @if ($disabled)
+        {{-- Locked: a circle that has not started (Circle 1 before the payment is approved, Circles 2-15 before the automatic upgrade). --}}
+        <span role="link" aria-disabled="true" class="{{ $button }} cursor-not-allowed border-white/20 text-mist-300 opacity-50">
+            @if ($actionLabel) {{ $actionLabel }} @else {{ __('View circle') }}&nbsp;<span aria-hidden="true">&rarr;</span> @endif
+        </span>
+    @elseif ($actionHref)
+        {{-- Circle 1 before activation: opens the payment page. --}}
+        <a href="{{ $actionHref }}" aria-label="{{ __('Activate :name', ['name' => $name]) }}" class="{{ $button }} border-gold-300 bg-gold-400 text-brand-950 hover:brightness-110">
+            {{ $actionLabel }}
+        </a>
+    @elseif ($href)
+        <a href="{{ $href }}" aria-label="{{ __('View :name', ['name' => $name]) }}" class="{{ $button }} border-gold-400/50 text-gold-200 hover:bg-gold-400 hover:text-brand-950">
             {{ __('View circle') }}&nbsp;<span aria-hidden="true">&rarr;</span>
         </a>
     @endif

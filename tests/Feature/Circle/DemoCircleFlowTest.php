@@ -248,8 +248,8 @@ class DemoCircleFlowTest extends TestCase
             ->assertSee('No Sponsor 1 above MAGICOR Root')->assertSee('Position 3')->assertSee('Ledger balances')->assertSee('10.00');
 
         $this->actingAs($this->root)->get('/dashboard')->assertOk()->assertSee('Income Overview')->assertSee('My Wallet')->assertDontSee('Recent Records')->assertDontSee('ACTIVATE ID');
-        $this->actingAs($this->member($this->root, 'New'))->get('/dashboard')->assertSee('ACTIVATE ID – 5 USDT (DEMO)')
-            ->assertSee('You get your own Circle 1 board')->assertDontSee('is not active');
+        $this->actingAs($this->member($this->root, 'New'))->get('/dashboard')->assertDontSee('ACTIVATE ID')
+            ->assertSee('Circle 1 is activated with a 5 USDT payment')->assertDontSee('is not active');
 
         $x = User::where('name', 'Person X')->sole();
         $this->joined($x, 'Child of X');

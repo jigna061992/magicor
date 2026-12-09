@@ -20,6 +20,12 @@
             <x-sidebar-link :href="route('admin.circles.index')" icon="circle" :active="request()->routeIs('admin.circles.*')">{{ __('Circles') }}</x-sidebar-link>
             <x-sidebar-link :href="route('admin.magic-tables.index')" icon="table" :active="request()->routeIs('admin.magic-tables.*')">{{ __('Magic Tables') }}</x-sidebar-link>
             <x-sidebar-link :href="route('admin.referrals.index')" icon="share" :active="request()->routeIs('admin.referrals.*')">{{ __('Referrals') }}</x-sidebar-link>
+            <x-sidebar-link :href="route('admin.payments.index')" icon="wallet" :active="request()->routeIs('admin.payments.*')">
+                {{ __('Payments') }}
+                @if (($pendingPayments = \App\Models\PaymentRequest::where('status', \App\Enums\PaymentStatus::Pending)->count()) > 0)
+                    <span class="ml-2 rounded-full bg-gold-400 px-2 py-0.5 text-xs font-bold text-brand-950" aria-label="{{ __(':n waiting for approval', ['n' => $pendingPayments]) }}">{{ $pendingPayments }}</span>
+                @endif
+            </x-sidebar-link>
             <x-sidebar-link :href="route('admin.funds.index')" icon="chart" :active="request()->routeIs('admin.funds.index')">{{ __('Fund Flow') }}</x-sidebar-link>
             <x-sidebar-group icon="coins" :label="__('Club Fund')" :open="request()->routeIs('admin.funds.club', 'admin.referral-incentive.*', 'admin.value-back.*', 'admin.royalty.*', 'admin.salary.*')">
                 <x-sidebar-link :href="route('admin.funds.club')" icon="coins" :active="request()->routeIs('admin.funds.club')">{{ __('Overview') }}</x-sidebar-link>
