@@ -143,7 +143,7 @@ class DemoCircleFlowTest extends TestCase
 
         // Displayed totals equal the raw entries.
         $account = app(DemoWalletService::class)->wallet($this->root);
-        $this->assertEquals(DemoLedgerEntry::where('to_account_id', $account->id)->sum('amount'), $this->wallet($this->root)['received']);
+        $this->assertEquals(DemoLedgerEntry::where('to_account_id', $account->id)->whereNotIn('category', \App\Enums\LedgerCategory::notIncome())->sum('amount'), $this->wallet($this->root)['received']);   // demo credits are not income
     }
 
     public function test_second_click_changes_nothing(): void

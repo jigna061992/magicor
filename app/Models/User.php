@@ -144,7 +144,8 @@ class User extends Authenticatable
 
     public function contactLabel(): string
     {
-        return $this->email ?? '—';
+        // Email and phone are each optional for older or newer members (client 2026-12-11)
+        return implode(' · ', array_filter([$this->email, $this->phone])) ?: '—';
     }
 
     /**
@@ -168,6 +169,7 @@ class User extends Authenticatable
 
         $query->where(fn (Builder $any) => $any->where('name', 'like', "%{$term}%")
             ->orWhere('email', 'like', "%{$term}%")
+            ->orWhere('phone', 'like', "%{$term}%")
             ->orWhere('referral_code', 'like', "%{$term}%")
             ->when(ctype_digit($id), fn (Builder $q) => $q->orWhere('id', (int) $id)));
     }

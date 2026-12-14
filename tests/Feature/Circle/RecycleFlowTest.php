@@ -96,15 +96,15 @@ class RecycleFlowTest extends TestCase
 
             $this->assertSame([$first, $second, 'next_recycle'], [$one->action->value, $two->action->value, $three->action->value], "Recycle {$recycle}");
 
-            // Position 1 and an income position 2: where the 5 went. Placement rules are unchanged; only income is split
-            // (client 2026-12-05): "Your income" half to the member and half to the Club Fund, the member has an activated direct.
+            // Position 1 and an income position 2: where the 5 went. Client 2026-12-07: "Your income" goes to the wallet in full;
+            // it is split (50% Club Fund) only when it is withdrawn.
             foreach ([$one, $two] as $seat) {
                 $paid = $seat->ledgerEntries()->whereNotIn('category', [LedgerCategory::IncomeCompanyFee, LedgerCategory::IncomeActivationShare])
                     ->get()->map(fn ($e) => [$e->category->value, $e->toAccount->type, $e->toAccount->user_id, $e->amount])->sortBy(0)->values()->all();
                 $expectedPaid = match ($seat->action) {
                     PositionAction::ClubFund => [['club_fund', DemoAccountType::ClubFund, null, '5.00']],
                     PositionAction::ReturnedAmount => [['returned_amount', DemoAccountType::Wallet, $member->id, '5.00']],
-                    PositionAction::MemberIncome => [['circle_club_share', DemoAccountType::ClubFund, null, '2.50'], ['circle_income', DemoAccountType::Wallet, $member->id, '2.50']],
+                    PositionAction::MemberIncome => [['circle_income', DemoAccountType::Wallet, $member->id, '5.00']],
                     default => null,
                 };
                 if ($expectedPaid) {
@@ -118,7 +118,7 @@ class RecycleFlowTest extends TestCase
                 $target = $recycle % 2 === 0 ? $people->sponsorAt($member, $n) : $people->downlineAt($member, $n);
                 $this->assertNotNull($target, "Recycle {$recycle}");
                 $this->assertSame($target->id, $two->landedAt->membership->user_id, "Recycle {$recycle}");
-                $this->assertSame($member->id, $two->landedAt->filled_by_user_id);
+                $this->assertSame($two->filled_by_user_id, $two->landedAt->filled_by_user_id);   // client 2026-12-08: the filler's ID moves
             }
 
             // Position 3 of every board: the ID goes to the direct sponsor, and the next recycle exists.
@@ -134,11 +134,11 @@ class RecycleFlowTest extends TestCase
         $this->assertLedgerBalances();
 
         // First board 5 + Recycles 3, 5 … 21 (ten) + Recycles 22 and 23 = 65, as in Report §8 plus the two later recycles.
-        // Since 2026-12-05 half of each of the twelve incomes goes to the Club Fund: 5 + 12 × 2.50 = 35 to the member, 30 to the Club Fund.
+        // Since 2026-12-07 every income stays whole in the wallet until it is withdrawn: 5 + 12 × 5 = 65, nothing to the Club Fund yet.
         $circleIncome = DemoLedgerEntry::whereHas('toAccount', fn ($q) => $q->where('user_id', $member->id)->where('type', 'wallet'))
             ->whereNotNull('circle_position_id')->whereHas('circle', fn ($q) => $q->where('level', 1))->sum('amount');
-        $this->assertSame(35.0, (float) $circleIncome);
-        $this->assertSame(30.0, (float) DemoLedgerEntry::where('category', LedgerCategory::CircleClubShare)->whereHas('membership', fn ($q) => $q->where('user_id', $member->id))->sum('amount'));
+        $this->assertSame(65.0, (float) $circleIncome);
+        $this->assertSame(0.0, (float) DemoLedgerEntry::where('category', LedgerCategory::CircleClubShare)->whereHas('membership', fn ($q) => $q->where('user_id', $member->id))->sum('amount'));
     }
 
     public function test_rules_come_from_the_config_file(): void
@@ -163,7 +163,8 @@ class RecycleFlowTest extends TestCase
         $other = $this->join($a, 'Second direct');          // A position 2: nobody is under Downline 1 yet
 
         $waiting = WaitingPlacement::sole();
-        $this->assertSame([$a->id, 2, null], [$waiting->member_id, $waiting->target_n, $waiting->resolved_at]);
+        // Client 2026-12-08: the ID that waits is the one that filled A's position 2; A is the board owner
+        $this->assertSame([$other->id, $a->id, 2, null], [$waiting->member_id, $waiting->origin->user_id, $waiting->target_n, $waiting->resolved_at]);
         $this->assertSame('Waiting', $waiting->ledgerEntry->statusLabel());
         $this->assertSame(5.0, app(FundFlowService::class)->memberSummary($a)['pending']);
         $this->assertLedgerBalances();
@@ -255,9 +256,9 @@ class RecycleFlowTest extends TestCase
         $x = $this->join($root, 'X');
         $y = $this->join($x, 'Y');
         $y->forceFill(['is_active' => false])->save();
-        $this->join($x, 'X second');
+        $xSecond = $this->join($x, 'X second');
         $waiting = WaitingPlacement::sole();
-        $this->assertSame([$x->id, 1], [$waiting->member_id, $waiting->target_n]);
+        $this->assertSame([$xSecond->id, $x->id, 1], [$waiting->member_id, $waiting->origin->user_id, $waiting->target_n]);   // client 2026-12-08
 
         $z = User::factory()->create(['name' => 'Z']);
         $z->forceFill(['sponsor_id' => $y->id])->save();

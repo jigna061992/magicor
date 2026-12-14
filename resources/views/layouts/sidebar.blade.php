@@ -26,6 +26,12 @@
                     <span class="ml-2 rounded-full bg-gold-400 px-2 py-0.5 text-xs font-bold text-brand-950" aria-label="{{ __(':n waiting for approval', ['n' => $pendingPayments]) }}">{{ $pendingPayments }}</span>
                 @endif
             </x-sidebar-link>
+            <x-sidebar-link :href="route('admin.fund-transfers.index')" icon="rocket" :active="request()->routeIs('admin.fund-transfers.*', 'admin.activation-fund')">
+                {{ __('Activation Fund') }}
+                @if (($pendingFunds = \App\Models\FundRequest::where('status', \App\Enums\PaymentStatus::Pending)->count()) > 0)
+                    <span class="ml-2 rounded-full bg-gold-400 px-2 py-0.5 text-xs font-bold text-brand-950" aria-label="{{ __(':n waiting for approval', ['n' => $pendingFunds]) }}">{{ $pendingFunds }}</span>
+                @endif
+            </x-sidebar-link>
             <x-sidebar-link :href="route('admin.funds.index')" icon="chart" :active="request()->routeIs('admin.funds.index')">{{ __('Fund Flow') }}</x-sidebar-link>
             <x-sidebar-group icon="coins" :label="__('Club Fund')" :open="request()->routeIs('admin.funds.club', 'admin.referral-incentive.*', 'admin.value-back.*', 'admin.royalty.*', 'admin.salary.*')">
                 <x-sidebar-link :href="route('admin.funds.club')" icon="coins" :active="request()->routeIs('admin.funds.club')">{{ __('Overview') }}</x-sidebar-link>
@@ -34,7 +40,6 @@
                 <x-sidebar-link :href="route('admin.royalty.index')" icon="crown" :active="request()->routeIs('admin.royalty.*')">{{ __('Royalty') }}</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.salary.index')" icon="chart" :active="request()->routeIs('admin.salary.*')">{{ __('Salary') }}</x-sidebar-link>
             </x-sidebar-group>
-            <x-sidebar-link :href="route('admin.activation-fund')" icon="rocket" :active="request()->routeIs('admin.activation-fund')">{{ __('Activation Fund') }}</x-sidebar-link>
             <x-sidebar-link :href="route('admin.circle-eligibility')" icon="badge" :active="request()->routeIs('admin.circle-eligibility')">{{ __('Circle Eligibility') }}</x-sidebar-link>
             <x-sidebar-link :href="route('admin.company')" icon="bank" :active="request()->routeIs('admin.company')">{{ __('Company Account') }}</x-sidebar-link>
             <x-sidebar-link :href="route('admin.activity.index')" icon="clock" :active="request()->routeIs('admin.activity.*')">{{ __('Circle Activity') }}</x-sidebar-link>
@@ -53,6 +58,7 @@
             <x-sidebar-link :href="route('withdrawals.index')" icon="arrow-up" :active="request()->routeIs('withdrawals.*')">{{ __('Withdraw') }}</x-sidebar-link>
             <x-sidebar-link :href="route('circle-eligibility.index')" icon="badge" :active="request()->routeIs('circle-eligibility.*')">{{ __('Circle Eligibility') }}</x-sidebar-link>
             <x-sidebar-link :href="route('activation-fund.index')" icon="rocket" :active="request()->routeIs('activation-fund.*')">{{ __('Activation Fund') }}</x-sidebar-link>
+            <x-sidebar-link :href="route('fund-requests.index')" icon="coins" :active="request()->routeIs('fund-requests.*')">{{ __('Request Fund') }}</x-sidebar-link>
             <x-sidebar-link :href="route('referrals.index')" icon="share" :active="request()->routeIs('referrals.*')">{{ __('My Referrals') }}</x-sidebar-link>
             <x-sidebar-group icon="coins" :label="__('Club Fund')" :open="request()->routeIs('funds.club', 'referral-incentive.*', 'value-back.*', 'royalty.*', 'salary.*')">
                 <x-sidebar-link :href="route('funds.club')" icon="coins" :active="request()->routeIs('funds.club')">{{ __('Overview') }}</x-sidebar-link>

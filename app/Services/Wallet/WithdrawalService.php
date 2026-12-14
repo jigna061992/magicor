@@ -79,7 +79,7 @@ class WithdrawalService
      * The "*_gross" values are before that share, the "*_available" values after it.
      *
      * @param  array<string, mixed>  $summary  WithdrawableIncomeService::summary()
-     * @return array{income_gross: string, bonus_gross: string, income_available: string, bonus_available: string, available: string}
+     * @return array{income_gross: string, bonus_gross: string, income_available: string, bonus_available: string, available: string, gross: string, fixed: string, can_withdraw: bool}
      */
     public function quote(array $summary): array
     {
@@ -102,7 +102,17 @@ class WithdrawalService
             'income_gross' => $gross['income'], 'bonus_gross' => $gross['bonus'],
             'income_available' => $incomeAvailable, 'bonus_available' => $bonusAvailable,
             'available' => bcadd($incomeAvailable, $bonusAvailable, 2),
+            // Client 2026-12-14: a withdrawal is exactly self::fixedAmount() (before the Club Fund share)
+            'gross' => bcadd($gross['income'], $gross['bonus'], 2),
+            'fixed' => self::fixedAmount(),
+            'can_withdraw' => bccomp(bcadd($gross['income'], $gross['bonus'], 2), self::fixedAmount(), 2) >= 0,
         ];
+    }
+
+    /** Every withdrawal is exactly this amount (config magicor.withdrawal.amount, 50 demo USDT). */
+    public static function fixedAmount(): string
+    {
+        return number_format((float) config('magicor.withdrawal.amount', 50), 2, '.', '');
     }
 
     private function bonusClubPercent(): string
@@ -116,53 +126,39 @@ class WithdrawalService
     }
 
     /**
-     * The amount to take from a pool so that $net remains after the Club Fund share.
-     * Taking everything also takes the odd cent, which goes to the Club Fund.
-     */
-    private function grossFor(string $net, string $netMax, string $grossMax, string $clubPercent): string
-    {
-        if (bccomp($net, '0', 2) <= 0) {
-            return '0.00';
-        }
-        if (bccomp($net, $netMax, 2) >= 0) {
-            return $grossMax;
-        }
-
-        $keep = 100 - (int) $clubPercent;
-        $cents = intdiv((int) bcmul($net, '100', 0) * 100 + $keep - 1, $keep);
-
-        return bcdiv((string) $cents, '100', 2);
-    }
-
-    /**
-     * @param  string  $amount  The amount after the Club Fund share, as shown in "Available to withdraw".
+     * One withdrawal of exactly fixedAmount() (50 demo USDT, before the Club Fund share). Not less, not more.
      *
      * @throws DomainException
      */
-    public function withdraw(User $member, string $amount): Withdrawal
+    public function withdraw(User $member): Withdrawal
     {
         if ($member->isSuperAdmin() || ! $member->isActivated()) {
             throw new DomainException(__('Only an activated member can withdraw.'));
         }
 
-        return DB::transaction(function () use ($member, $amount) {
+        return DB::transaction(function () use ($member) {
             // One withdrawal of this wallet at a time: the second request waits and then sees the new balance.
             $wallet = DemoAccount::whereKey($this->wallets->wallet($member)->id)->lockForUpdate()->firstOrFail();
             $summary = $this->income->summary($member);
 
-            $quote = $this->quote($summary);
-
-            if (bccomp($amount, '0', 2) <= 0 || bccomp($amount, $quote['available'], 2) > 0) {
-                throw new DomainException(__('You can withdraw up to :available demo USDT now. Income of a circle stays on hold until you have as many activated direct referrals as the circle number.', ['available' => number_format((float) $quote['available'], 2)]));
+            // Terms & Conditions 1 and 2 (client 2026-12-11 / 2026-12-14), checked here so no request can skip them
+            if ($summary['first_withdrawal_blocked']) {
+                throw new DomainException(__('To receive your first withdrawal, you must have at least 1 eligible Direct Sponsor.'));
+            }
+            if ($summary['new_direct_blocked']) {
+                throw new DomainException(__('To withdraw again, you must have at least 1 new eligible Direct Sponsor since your last withdrawal.'));
             }
 
-            // The member asks for an amount after the Club Fund share: work out how much income that uses.
-            $fromIncome = $this->smaller(bcadd($amount, '0', 2), $quote['income_available']);
-            $fromBonus = bcsub($amount, $fromIncome, 2);
-            $left = [
-                'income' => $this->grossFor($fromIncome, $quote['income_available'], $quote['income_gross'], self::CLUB_PERCENT),
-                'bonus' => $this->grossFor($fromBonus, $quote['bonus_available'], $quote['bonus_gross'], $this->bonusClubPercent()),
-            ];
+            $quote = $this->quote($summary);
+            $fixed = self::fixedAmount();
+
+            if (! $quote['can_withdraw']) {
+                throw new DomainException(__('A withdrawal is exactly :fixed demo USDT. You can withdraw when :fixed demo USDT of your income is available (now :have). Income of a circle stays on hold until you have as many activated direct referrals as the circle number.', ['fixed' => number_format((float) $fixed, 2), 'have' => number_format((float) $quote['gross'], 2)]));
+            }
+
+            // Take the fixed amount (gross, before the Club Fund share) from circle and table income first, then from bonuses.
+            $fromIncome = $this->smaller($fixed, $quote['income_gross']);
+            $left = ['income' => $fromIncome, 'bonus' => bcsub($fixed, $fromIncome, 2)];
 
             // Take it from the sources that may be withdrawn, in the order of WithdrawableIncomeService.
             $taken = [];

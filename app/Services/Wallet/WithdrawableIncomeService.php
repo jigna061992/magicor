@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\DB;
  * All income (circle, Magic Table, bonuses) waits in the Main Wallet. A source is one of:
  *   circle:N, table:N, direct_referral_incentive, value_back_bonus, royalty, salary.
  * Circle N income can be withdrawn only while the member has N activated direct referrals (checked at withdrawal time).
- * Everything else can be withdrawn at any time. SIMULATION ONLY.
+ * Everything else can be withdrawn at any time.
+ * Terms & Conditions 1 (client 2026-12-11): the FIRST withdrawal needs at least 1 eligible (activated, active) direct sponsor;
+ * until then every income is on hold. SIMULATION ONLY.
  */
 class WithdrawableIncomeService
 {
@@ -30,6 +32,8 @@ class WithdrawableIncomeService
     {
         $wallet = $this->wallets->wallet($member);
         $directs = $this->eligibility->directCount($member);
+        // First withdrawal: 1 direct. Every later withdrawal: 1 NEW direct since the previous one (client 2026-12-14).
+        $blocked = $this->firstWithdrawalBlocked($member, $directs) || $this->newDirectBlocked($member);
 
         $earned = [];
         $rows = DB::table('demo_ledger_entries as e')->leftJoin('circles as c', 'c.id', '=', 'e.circle_id')
@@ -58,8 +62,8 @@ class WithdrawableIncomeService
             [$type, $level] = str_contains($source, ':') ? [explode(':', $source)[0], (int) explode(':', $source)[1]] : ['bonus', null];
             $done = bcadd((string) ($withdrawn[$source] ?? '0'), '0', 2);
             $pending = bcsub($total, $done, 2);
-            $needed = $type === 'circle' ? $level : 0;
-            $eligible = $directs >= $needed;
+            $needed = max($type === 'circle' ? $level : 0, $blocked ? 1 : 0);
+            $eligible = ! $blocked && $directs >= ($type === 'circle' ? $level : 0);
 
             $list[] = [
                 'source' => $source, 'type' => $type, 'level' => $level,
@@ -80,8 +84,80 @@ class WithdrawableIncomeService
         return $list;
     }
 
+    /** Terms & Conditions 1: no withdrawal yet and no eligible direct sponsor, so nothing can be withdrawn. */
+    public function firstWithdrawalBlocked(User $member, ?int $directs = null): bool
+    {
+        return ($directs ?? $this->eligibility->directCount($member)) < 1
+            && ! \App\Models\Withdrawal::where('user_id', $member->id)->where('status', 'completed')->exists();
+    }
+
     /**
-     * @return array{pending: string, on_hold: string, withdrawable: string, directs: int, sources: list<array<string, mixed>>}
+     * Client 2026-12-14: after a withdrawal the next one needs a NEW eligible direct, one that activated after the previous
+     * withdrawal. Not for the first withdrawal (that is firstWithdrawalBlocked).
+     */
+    public function newDirectBlocked(User $member): bool
+    {
+        $last = \App\Models\Withdrawal::where('user_id', $member->id)->where('status', 'completed')->latest('id')->first();
+
+        return $last !== null && $this->eligibility->directCountSince($member, $last->created_at) < 1;
+    }
+
+    public const NO_INCOME = 'No income yet';
+
+    public const ON_HOLD = 'On hold';
+
+    public const WITHDRAWABLE = 'Withdrawable';
+
+    public const WITHDRAWN = 'Withdrawn';
+
+    /**
+     * The 15 circles for the Circle Eligibility page (client 2026-12-11): what each circle earned, what is on hold until the
+     * member has N activated directs, what can be withdrawn now, and how a withdrawal divides (50% Club Fund, 50% the member's).
+     * "club_so_far" = the Club Fund half of what was already withdrawn, plus Club Fund halves from before 2026-12-07.
+     *
+     * @return list<array{level: int, amount: float, entered: bool, directs: int, eligible: bool, status: string, earned: string, withdrawn: string, pending: string, withdrawable: string, club_on_withdrawal: string, yours_on_withdrawal: string, club_so_far: string}>
+     */
+    public function circles(User $member): array
+    {
+        $directs = $this->eligibility->directCount($member);
+        $sources = collect($this->sources($member))->where('type', 'circle')->keyBy('level');
+        $entered = \App\Models\CircleMembership::where('user_id', $member->id)->distinct()->pluck('circle_id')->flip();
+        $before = DB::table('demo_ledger_entries as e')->join('circle_memberships as m', 'm.id', '=', 'e.circle_membership_id')
+            ->where('m.user_id', $member->id)->where('e.category', Category::CircleClubShare->value)
+            ->groupBy('e.circle_id')->selectRaw('e.circle_id, SUM(e.amount) as total')->pluck('total', 'circle_id');
+
+        return \App\Models\Circle::orderBy('level')->get()->map(function (\App\Models\Circle $circle) use ($directs, $sources, $entered, $before) {
+            $source = $sources->get($circle->level);
+            $earned = $source['earned'] ?? '0.00';
+            $withdrawn = $source['withdrawn'] ?? '0.00';
+            $pending = $source['pending'] ?? '0.00';
+            $eligible = $directs >= $circle->level;
+            $club = bcsub($pending, bcdiv(bcmul($pending, '50', 4), '100', 2), 2);   // the odd cent goes to the Club Fund, as in WithdrawalService
+
+            return [
+                'level' => $circle->level,
+                'amount' => (float) $circle->amount,
+                'entered' => $entered->has($circle->id),
+                'directs' => $directs,
+                'eligible' => $eligible,
+                'status' => match (true) {
+                    bccomp($pending, '0', 2) > 0 => $eligible ? self::WITHDRAWABLE : self::ON_HOLD,
+                    bccomp($earned, '0', 2) > 0 => self::WITHDRAWN,
+                    default => self::NO_INCOME,
+                },
+                'earned' => $earned,
+                'withdrawn' => $withdrawn,
+                'pending' => $pending,
+                'withdrawable' => $eligible ? $pending : '0.00',
+                'club_on_withdrawal' => $club,
+                'yours_on_withdrawal' => bcsub($pending, $club, 2),
+                'club_so_far' => bcadd(bcsub($withdrawn, bcdiv(bcmul($withdrawn, '50', 4), '100', 2), 2), (string) ($before[$circle->id] ?? '0'), 2),
+            ];
+        })->all();
+    }
+
+    /**
+     * @return array{pending: string, on_hold: string, withdrawable: string, directs: int, first_withdrawal_blocked: bool, new_direct_blocked: bool, sources: list<array<string, mixed>>}
      */
     public function summary(User $member): array
     {
@@ -97,6 +173,8 @@ class WithdrawableIncomeService
             'on_hold' => bcsub($pending, $withdrawable, 2),
             'withdrawable' => bccomp($withdrawable, $balance, 2) > 0 ? $balance : $withdrawable,
             'directs' => $this->eligibility->directCount($member),
+            'first_withdrawal_blocked' => $this->firstWithdrawalBlocked($member),
+            'new_direct_blocked' => $this->newDirectBlocked($member),
             'sources' => $sources,
         ];
     }

@@ -10,6 +10,8 @@
 
     <x-demo-credits-notice class="mb-4" />
 
+    <p class="mb-4 text-sm text-mist-200">{{ __('Need more fund to activate your team\'s IDs?') }} <a href="{{ route('fund-requests.index') }}" class="font-semibold text-gold-300 hover:underline">{{ __('Request a fund from the admin') }}</a></p>
+
     <div class="mb-5 grid grid-cols-2 gap-3.5 md:mb-7 md:grid-cols-3 md:gap-5">
         <x-stat-card compact class="col-span-2 md:col-span-1" icon="rocket" :label="__('Available balance')" :value="number_format($fund['balance'], 2)" :unit="__('USDT demo')" />
         <x-stat-card compact icon="arrow-down" :label="__('Total received')" :value="number_format($fund['received'], 2)" :unit="__('USDT demo')" />

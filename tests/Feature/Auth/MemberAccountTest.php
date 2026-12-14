@@ -41,7 +41,7 @@ class MemberAccountTest extends TestCase
 
         // Username and wallet address follow the email, so every test member is distinct
         return $this->post('/register', $change + [
-            'username' => strtolower(strtok($email, '@')), 'name' => 'Amit', 'email' => $email, 'password' => 'secret-123', 'password_confirmation' => 'secret-123',
+            'username' => strtolower(strtok($email, '@')), 'email' => $email, 'phone' => '98765 43210', 'password' => 'secret-123', 'password_confirmation' => 'secret-123',
             'wallet_address' => strtolower($email) === 'amit@example.test' ? '0x'.str_repeat('a1', 20) : '0x'.substr(sha1($email), 0, 40), 'referral_code' => 'RAHUL123',
         ]);
     }
@@ -74,8 +74,43 @@ class MemberAccountTest extends TestCase
         $this->assertTrue(Hash::check('secret-123', $amit->password));
         $this->assertNotSame('secret-123', $amit->getRawOriginal('password'));
         $this->assertSame(0, $amit->circleMemberships()->count());
-        $this->assertSame('amit', $amit->username);
+        $this->assertSame(['amit', 'amit'], [$amit->username, $amit->name]);   // the username is also the name (client 2026-12-11)
         $this->assertMatchesRegularExpression('/^0x[a-f0-9]{40}$/', $amit->wallet_address);
+        $this->assertSame('9876543210', $amit->phone);   // formatting spaces removed
+    }
+
+    /** Client 2026-12-11: phone number required; email and wallet address optional, the wallet can be added later in the profile. */
+    public function test_registration_without_email_or_wallet_and_adding_the_wallet_in_the_profile(): void
+    {
+        $this->get('/register')->assertOk()->assertSee('Phone number')->assertSee('(optional)', false)->assertSee('optional, can be added later in your profile');
+        $this->register(['username' => 'neha', 'email' => '', 'wallet_address' => '', 'phone' => '+91 98765-43210'])->assertRedirect('/dashboard');
+
+        $neha = User::where('username', 'neha')->sole();
+        $this->assertSame([null, null, '+919876543210'], [$neha->email, $neha->wallet_address, $neha->phone]);
+        $this->get('/dashboard')->assertOk()->assertSee('Add it in your profile');
+
+        // Log in with the username (no email needed)
+        auth()->logout();
+        $this->post('/login', ['login' => 'neha', 'password' => 'secret-123'])->assertRedirect();
+        $this->assertAuthenticatedAs($neha);
+
+        // The profile: phone changed, email still empty, wallet added once
+        $address = '0x'.str_repeat('be', 20);
+        $this->get('/profile')->assertOk()->assertSee('Connect MetaMask')->assertSee('Phone number');
+        $this->patch('/profile', ['name' => 'Neha', 'email' => '', 'phone' => '9123456780', 'wallet_address' => $address])->assertSessionHasNoErrors()->assertRedirect('/profile');
+        $this->assertSame(['Neha', null, '9123456780', $address], [$neha->fresh()->name, $neha->fresh()->email, $neha->fresh()->phone, $neha->fresh()->wallet_address]);
+        $this->get('/dashboard')->assertOk()->assertSee($address);
+
+        // Once saved, the wallet address cannot be changed; the phone cannot be removed; another ID may use the same address
+        $this->get('/profile')->assertOk()->assertSee('A wallet address cannot be changed.')->assertDontSee('Connect MetaMask');
+        $this->patch('/profile', ['name' => 'Neha', 'phone' => '9123456780', 'wallet_address' => '0x'.str_repeat('cd', 20)])->assertSessionHasErrors('wallet_address');
+        $this->patch('/profile', ['name' => 'Neha', 'phone' => ''])->assertSessionHasErrors('phone');
+        $this->assertSame($address, $neha->fresh()->wallet_address);
+
+        auth()->logout();
+        $other = $this->amit(['username' => 'ravi', 'email' => 'ravi@example.test', 'wallet_address' => '']);
+        $this->actingAs($other)->patch('/profile', ['name' => 'Ravi', 'phone' => '9123456780', 'wallet_address' => $address])->assertSessionHasNoErrors();
+        $this->assertSame($address, $other->fresh()->wallet_address);
     }
 
     /**
@@ -86,8 +121,11 @@ class MemberAccountTest extends TestCase
         return [
             'unknown code' => [['referral_code' => 'NOPE99'], 'referral_code'],
             'no code' => [['referral_code' => ''], 'referral_code'],
-            'no name' => [['name' => ''], 'name'],
-            'no email' => [['email' => ''], 'email'],
+            'no username' => [['username' => ''], 'username'],
+            'no phone' => [['phone' => ''], 'phone'],
+            'bad phone' => [['phone' => '12345'], 'phone'],
+            'letters in phone' => [['phone' => '98765abcde'], 'phone'],
+            'bad wallet' => [['wallet_address' => '0x123'], 'wallet_address'],
             'bad email' => [['email' => 'not-an-email'], 'email'],
             'email in use' => [['email' => 'ROOT@example.test'], 'email'],
             'no password' => [['password' => '', 'password_confirmation' => ''], 'password'],
@@ -138,7 +176,7 @@ class MemberAccountTest extends TestCase
 
         // Login: username and password (client 2026-12-05). Register also asks for the MetaMask address. Neither page signs anything.
         $this->get('/login')->assertOk()->assertSee('Username')->assertDontSee('MetaMask')->assertSee('SIMULATION ONLY');
-        $this->get('/register')->assertOk()->assertSee('Username')->assertSee('Full name')->assertSee('Connect MetaMask')->assertSee('SIMULATION ONLY');
+        $this->get('/register')->assertOk()->assertSee('Username')->assertDontSee('Full name')->assertSee('Connect MetaMask')->assertSee('SIMULATION ONLY');
         $this->post('/login', ['login' => 'AMIT', 'password' => 'secret-123', 'remember' => '1'])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($amit);
         auth()->logout();
@@ -280,10 +318,10 @@ class MemberAccountTest extends TestCase
         $amit = $this->amit();
         $this->actingAs($amit)->post('/circles/join');
         auth()->logout();
-        $this->amit(['name' => 'Pending Priya', 'email' => 'priya@example.test']);
-        $this->amit(['name' => 'Indirect Ivan', 'email' => 'ivan@example.test', 'referral_code' => $amit->fresh()->referral_code]);
+        $this->amit(['email' => 'priya@example.test']);
+        $this->amit(['email' => 'ivan@example.test', 'referral_code' => $amit->fresh()->referral_code]);
 
-        $this->assertSame(['Amit', 'Pending Priya'], $this->root->referrals()->orderBy('id')->pluck('name')->all());
+        $this->assertSame(['amit', 'priya'], $this->root->referrals()->orderBy('id')->pluck('name')->all());
         $this->actingAs($this->root)->get('/dashboard')->assertOk()->assertSee('Directs: 2')->assertDontSee('Direct referrals')->assertDontSee('Latest activity');
         $this->get('/referrals')->assertOk()
             ->assertSeeInOrder(['Direct referrals', 'priya@example.test', 'Pending Activation', 'amit@example.test', 'Active'])
@@ -308,7 +346,7 @@ class MemberAccountTest extends TestCase
             }
         }
 
-        $this->actingAs($amit)->patch('/profile', ['name' => 'New Name', 'email' => 'new@example.test', 'sponsor_id' => null, 'role' => 'root', 'activation_status' => 'active'])->assertSessionHasNoErrors();
+        $this->actingAs($amit)->patch('/profile', ['name' => 'New Name', 'email' => 'new@example.test', 'phone' => '9876543210', 'sponsor_id' => null, 'role' => 'root', 'activation_status' => 'active'])->assertSessionHasNoErrors();
         $amit->refresh();
         $this->assertSame(['New Name', 'new@example.test', $this->root->id, UserRole::User, false], [$amit->name, $amit->email, $amit->sponsor_id, $amit->role, $amit->isActivated()]);
     }

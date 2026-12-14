@@ -87,12 +87,13 @@ class PlacementEventTest extends TestCase
 
         foreach (CirclePosition::whereIn('action', $handoffs)->with('membership')->get() as $seat) {
             $event = CirclePlacementEvent::where('source_position_id', $seat->id)->sole();
-            $this->assertSame($seat->membership->user_id, $event->owner_id, 'The circle owner\'s ID is sent on, as the posters say');
+            // Client 2026-12-08: owner_id is the board owner whose line counts; the ID that moves is the one that filled the seat
+            $this->assertSame($seat->membership->user_id, $event->owner_id);
             $this->assertSame($seat->filled_by_user_id, $event->incoming_user_id);
 
             if ($event->status === PlacementStatus::Placed) {
                 $landed = $event->destinationPosition;
-                $this->assertSame([$event->owner_id, $event->destination_owner_id], [$landed->filled_by_user_id, $landed->membership->user_id]);
+                $this->assertSame([$event->incoming_user_id, $event->destination_owner_id], [$landed->filled_by_user_id, $landed->membership->user_id]);
                 $this->assertSame((new CircleRecycleRuleService)->getRecycleRule($landed->membership->recycle_no)[$landed->position_no - 1],
                     $landed->action->value.(str_contains($landed->action->value, '_placement') ? ':'.intdiv($landed->membership->recycle_no, 2) : ''));
             }
@@ -191,7 +192,7 @@ class PlacementEventTest extends TestCase
     {
         $root = $this->root();
         $company = CirclePlacementEvent::sole();           // the root has no sponsor
-        $this->assertSame([PlacementStatus::Company, null, null], [$company->status, $company->destination_owner_id, $company->incoming_user_id]);
+        $this->assertSame([PlacementStatus::Company, null, $root->id], [$company->status, $company->destination_owner_id, $company->incoming_user_id]);   // the root's own ID on joining
         $this->assertStringContainsString('No Sponsor 1', $company->reason);
 
         config(['magicor_recycle.boards.0' => ['club_fund', 'downline_placement:2', 'next_recycle']]);

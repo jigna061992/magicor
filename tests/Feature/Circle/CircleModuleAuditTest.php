@@ -147,22 +147,11 @@ class CircleModuleAuditTest extends TestCase
 
         $this->assertSame([PositionAction::MemberIncome, PositionAction::MemberIncome, PositionAction::NextRecycle], [$p1->action, $p2->action, $p3->action]);
         $this->assertSame(['81920.00', '81920.00'], [$p1->amount, $p2->amount]);
-        // No activated direct referral yet: both amounts wait (client 2026-12-05)
+        // Client 2026-12-07: nothing is held when it is earned any more. Circle 15 seats 1 and 2: each half to the Club Fund
+        // and half to the owner's Activation Fund at once, never to the member's wallet (answers 3.3 a and 3.4 a)
         $wallets = app(\App\Services\Wallet\DemoWalletService::class);
-        $wallet = $wallets->summary($user);
-        $this->assertEquals([0, 0, 163840, 0], [$wallet['balance'], $wallet['circle'], $wallet['circle_held'], $wallet['activation_balance']]);
-        $this->assertSame([true, true], \App\Models\CircleHeldIncome::where('user_id', $user->id)->pluck('circle_fifteen_rule')->all());
-
-        // Circle 15 needs 15 activated directs: 14 are not enough. With 15, each half to the Club Fund and half to the
-        // owner's Activation Fund, never to the member, and only once
-        $direct = fn () => User::factory()->create(['sponsor_id' => $user->id, 'activation_status' => 'active', 'activated_at' => now()]);
-        $eligibility = app(\App\Services\Circle\CircleEligibilityService::class);
-        foreach (range(1, 14) as $i) {
-            $direct();
-        }
-        $this->assertSame(0, $eligibility->releaseFor($user));
-        $direct();
-        $this->assertSame([2, 0], [$eligibility->releaseFor($user), $eligibility->releaseFor($user)]);
+        $this->assertSame(0, \App\Models\CircleHeldIncome::where('user_id', $user->id)->count());
+        $this->assertSame(0, app(\App\Services\Circle\CircleEligibilityService::class)->releaseFor($user));
         $wallet = $wallets->summary($user);
         $this->assertEquals([0, 0, 0, 81920], [$wallet['balance'], $wallet['circle'], $wallet['circle_held'], $wallet['activation_balance']]);
         $this->assertEquals(81920, $wallets->balance($wallets->system(\App\Enums\DemoAccountType::ClubFund)));

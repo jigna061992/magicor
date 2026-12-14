@@ -12,10 +12,11 @@ use Illuminate\View\View;
  */
 class CircleEligibilityController extends Controller
 {
-    public function __invoke(Request $request, CircleIncomeReportService $reports, CircleEligibilityService $eligibility): View
+    public function __invoke(Request $request, \App\Services\Wallet\WithdrawableIncomeService $income, CircleEligibilityService $eligibility): View
     {
+        // Client 2026-12-11: circle income waits in the Main Wallet until the member has N activated directs (see WithdrawableIncomeService)
         return view('circle-eligibility', [
-            'rows' => $reports->memberCircles($request->user()),
+            'rows' => $income->circles($request->user()),
             'directs' => $eligibility->directCount($request->user()),
         ]);
     }

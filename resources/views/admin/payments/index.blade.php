@@ -9,7 +9,7 @@
         </div>
     </x-slot>
 
-    <x-flash-messages />
+    
 
     {{-- Receiving wallet + counts --}}
     <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">

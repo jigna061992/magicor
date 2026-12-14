@@ -24,7 +24,7 @@ class RegistrationService
     }
 
     /**
-     * @param  array{username: string, name: string, email: string, password: string, wallet_address: string, referral_code: string}  $data  validated input
+     * @param  array{username: string, name: string, email: ?string, phone: string, password: string, wallet_address: ?string, referral_code: string}  $data  validated input
      */
     public function register(array $data): User
     {
@@ -32,14 +32,12 @@ class RegistrationService
             try {
                 return DB::transaction(fn () => $this->create($data), 3);
             } catch (UniqueConstraintViolationException $e) {
-                if (User::where('email', $data['email'])->exists()) {
+                if (($data['email'] ?? null) !== null && User::where('email', $data['email'])->exists()) {
                     throw ValidationException::withMessages(['email' => __('This email is already registered. Please log in.')]);
                 }
 
-                foreach (['username' => __('This username is taken. Please choose another.'), 'wallet_address' => __('This wallet address is already registered.')] as $field => $message) {
-                    if (User::where($field, $data[$field])->exists()) {
-                        throw ValidationException::withMessages([$field => $message]);
-                    }
+                if (User::where('username', $data['username'])->exists()) {
+                    throw ValidationException::withMessages(['username' => __('This username is taken. Please choose another.')]);
                 }
 
                 // Otherwise two members drew the same referral code at once: draw again.
@@ -51,7 +49,7 @@ class RegistrationService
     }
 
     /**
-     * @param  array{username: string, name: string, email: string, password: string, wallet_address: string, referral_code: string}  $data
+     * @param  array{username: string, name: string, email: ?string, phone: string, password: string, wallet_address: ?string, referral_code: string}  $data
      */
     private function create(array $data): User
     {
@@ -66,8 +64,9 @@ class RegistrationService
         $member->forceFill([
             'username' => $data['username'],
             'name' => $data['name'],
-            'email' => $data['email'],
-            'wallet_address' => $data['wallet_address'],
+            'email' => $data['email'] ?? null,
+            'phone' => $data['phone'],
+            'wallet_address' => $data['wallet_address'] ?? null,
             'password' => $data['password'],   // hashed by the model cast
             'referral_code' => $this->codes->generate(),
             'sponsor_id' => $sponsor->id,

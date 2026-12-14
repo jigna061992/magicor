@@ -33,7 +33,7 @@ class WithdrawalController extends Controller
     public function store(WithdrawalRequest $request, WithdrawalService $withdrawals): RedirectResponse
     {
         try {
-            $withdrawal = $withdrawals->withdraw($request->user(), number_format((float) $request->validated('amount'), 2, '.', ''));
+            $withdrawal = $withdrawals->withdraw($request->user());
         } catch (DomainException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

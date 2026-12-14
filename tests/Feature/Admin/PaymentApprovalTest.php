@@ -51,7 +51,7 @@ class PaymentApprovalTest extends TestCase
         $payment = $this->payment();
         $member = $payment->user;
 
-        $this->get('/admin/payments')->assertRedirect('/login');
+        $this->get('/admin/payments')->assertRedirect('/admin/login');
         $this->actingAs($member)->get('/admin/payments')->assertForbidden();
         $this->post("/admin/payments/{$payment->id}/approve")->assertForbidden();
         $this->post("/admin/payments/{$payment->id}/reject", ['rejection_reason' => 'No'])->assertForbidden();

@@ -47,6 +47,12 @@ class CircleEligibilityService
         return $this->activeDirects()->where('sponsor_id', $member->id)->count();
     }
 
+    /** Activated, active direct referrals that activated after the given moment (used for the "new direct" withdrawal rule). */
+    public function directCountSince(User $member, Carbon $since): int
+    {
+        return $this->activeDirects()->where('sponsor_id', $member->id)->where('activated_at', '>', $since)->count();
+    }
+
     /**
      * The member's qualification for one circle. Written the first time it is needed, then kept.
      */

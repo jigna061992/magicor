@@ -71,6 +71,9 @@ return [
     */
     'withdrawal' => [
         'bonus_club_percent' => (int) env('MAGICOR_BONUS_CLUB_PERCENT', 0),
+        // Client 2026-12-14: every withdrawal is exactly this many demo USDT (before the 50% Club Fund share).
+        // From the second withdrawal on, a new eligible direct sponsor is needed since the previous one.
+        'amount' => (int) env('MAGICOR_WITHDRAWAL_AMOUNT', 50),
     ],
         /*
     | Manual USDT payment for activating Circle 1: the wallet members pay to.

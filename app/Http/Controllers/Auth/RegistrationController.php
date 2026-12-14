@@ -30,7 +30,9 @@ class RegistrationController extends Controller
 
     public function store(RegisterRequest $request, RegistrationService $registrations): RedirectResponse
     {
-        $member = $registrations->register($request->safe()->only(['username', 'name', 'email', 'password', 'wallet_address', 'referral_code']));
+        // Client 2026-12-11: the form asks only for a username; it is also saved as the member's name
+        $data = $request->safe()->only(['username', 'email', 'phone', 'password', 'wallet_address', 'referral_code']);
+        $member = $registrations->register($data + ['name' => $data['username']]);
 
         Auth::login($member);
         $request->session()->regenerate();

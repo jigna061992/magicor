@@ -20,7 +20,15 @@
         $held = collect($income['sources'])->filter(fn ($s) => ! $s['eligible'] && bccomp($s['pending'], '0', 2) > 0);
     @endphp
 
-    @if ($held->isNotEmpty())
+    @if ($income['first_withdrawal_blocked'])
+        <div role="alert" class="mb-5 rounded-xl border border-amber-300/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200 md:mb-7">
+            {{ __('To receive your first withdrawal, you must have at least 1 eligible Direct Sponsor.') }} {{ __('Until then all your income stays on hold.') }}
+        </div>
+    @elseif ($income['new_direct_blocked'])
+        <div role="alert" class="mb-5 rounded-xl border border-amber-300/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200 md:mb-7">
+            {{ __('To withdraw again, you must have at least 1 new eligible Direct Sponsor since your last withdrawal.') }} {{ __('Until then all your income stays on hold.') }}
+        </div>
+    @elseif ($held->isNotEmpty())
         <div role="alert" class="mb-5 rounded-xl border border-amber-300/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200 md:mb-7">
             {{ __('Refer members first. Circle N income can be withdrawn only when you have N activated direct referrals. You have :have now.', ['have' => $income['directs']]) }}
             <span class="font-semibold">{{ $held->map(fn ($s) => $s['label'].' ('.__('needs :n', ['n' => $s['directs_needed']]).')')->implode(', ') }}</span>
@@ -28,80 +36,45 @@
     @endif
 
     <section class="mb-5 md:mb-7">
-        <p class="mb-3 text-xs text-mist-300">{{ __('Nothing is taken from your income until you withdraw. Available to withdraw is shown after the 50% Club Fund share of circle and Magic Table income. From the amount you withdraw, 5% goes to the Company, 10% to your Activation Fund and 85% to you. Bonuses can be withdrawn at any time.') }}</p>
+        <p class="mb-3 text-xs text-mist-300">{{ __('Every withdrawal is exactly :fixed demo USDT, never less. Half of it (50%) goes to the Club Fund; of the other half 5% goes to the Company, 10% to your Activation Fund and the rest to you. Your first withdrawal needs at least 1 activated direct referral; every later withdrawal needs 1 new activated direct referral since the previous one.', ['fixed' => number_format((float) $quote['fixed'], 2)]) }}</p>
     </section>
 
     
 <section class="magic-neon mb-5 p-4 sm:p-6 md:mb-7"
          x-data="{
-            amount: @js(old('amount', $quote['available'])),
-            max: {{ (float) $quote['available'] }},
-            incomeMax: {{ (int) round((float) $quote['income_available'] * 100) }},
+            fixed: {{ (int) round((float) $quote['fixed'] * 100) }},
             incomeGross: {{ (int) round((float) $quote['income_gross'] * 100) }},
-            bonusMax: {{ (int) round((float) $quote['bonus_available'] * 100) }},
             bonusGross: {{ (int) round((float) $quote['bonus_gross'] * 100) }},
             bonusClub: {{ (int) config('magicor.withdrawal.bonus_club_percent', 0) }},
             showBreakdown: false,
 
-            cents(v) {
-                return Math.round(v * 100);
-            },
-
-            {{-- All values below are in cents. The server calculates them again on submit. --}}
-            get entered() {
-                const v = parseFloat(this.amount);
-                return isNaN(v) ? 0 : this.cents(v);
-            },
-
-            get fromIncome() {
-                return Math.min(this.entered, this.incomeMax);
-            },
-
-            get fromBonus() {
-                return this.entered - this.fromIncome;
-            },
-
-            grossFor(net, netMax, grossMax, pct) {
-                if (net <= 0) return 0;
-                if (net >= netMax) return grossMax;
-                return Math.ceil(net * 100 / (100 - pct));
-            },
-
-            get gross() {
-                return this.grossFor(this.fromIncome, this.incomeMax, this.incomeGross, 50)
-                     + this.grossFor(this.fromBonus, this.bonusMax, this.bonusGross, this.bonusClub);
-            },
-
-            get club() {
-                return this.gross - this.entered;
-            },
-
+            // All values are in cents. The server calculates them again on submit.
             fee(c, pct) {
-                return Math.floor(c * pct / 100 + 0.5);
+                return Math.floor((c * pct + 50) / 100);
             },
 
-            get company() {
-                return this.fee(this.fromIncome, 5) + this.fee(this.fromBonus, 5);
+            part(g, pct) {
+                const rest = Math.floor(g * (100 - pct) / 100);
+                const company = this.fee(rest, 5);
+                const act = this.fee(rest, 10);
+                return { gross: g, club: g - rest, company: company, act: act, net: rest - company - act };
             },
 
-            get activation() {
-                return this.fee(this.fromIncome, 10) + this.fee(this.fromBonus, 10);
-            },
-
-            get net() {
-                return this.entered - this.company - this.activation;
-            },
+            get a() { return this.part(Math.min(this.fixed, this.incomeGross), 50); },
+            get b() { return this.part(this.fixed - Math.min(this.fixed, this.incomeGross), this.bonusClub); },
+            get gross() { return this.a.gross + this.b.gross; },
+            get club() { return this.a.club + this.b.club; },
+            get entered() { return this.gross - this.club; },
+            get company() { return this.a.company + this.b.company; },
+            get activation() { return this.a.act + this.b.act; },
+            get net() { return this.a.net + this.b.net; },
 
             show(c) {
-                return (c / 100).toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
+                return (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             },
 
             get valid() {
-                return this.entered > 0 &&
-                       this.entered <= this.cents(this.max);
+                return this.incomeGross + this.bonusGross >= this.fixed;
             }
          }">
 
@@ -114,10 +87,10 @@
         </h2>
     </div>
 
-    @if ((float) $quote['available'] <= 0)
+    @if ($income['first_withdrawal_blocked'] || $income['new_direct_blocked'] || ! $quote['can_withdraw'])
 
         <p class="text-sm text-mist-200">
-            {{ __('There is no income that can be withdrawn now.') }}
+            {{ __('You cannot withdraw now. A withdrawal is exactly :fixed demo USDT, and you have :have demo USDT that can be withdrawn.', ['fixed' => number_format((float) $quote['fixed'], 2), 'have' => number_format((float) $quote['gross'], 2)]) }}
         </p>
 
     @else
@@ -129,66 +102,25 @@
 
             @csrf
 
-            {{-- Amount Input --}}
+            {{-- Fixed amount: no input --}}
             <div>
 
-                <label for="amount"
-                       class="mb-1 block text-sm text-mist-200">
-
-                    {{ __('Amount (up to :max)', [
-                        'max' => number_format((float) $quote['available'], 2)
-                    ]) }}
-
-                </label>
-
-                <div class="flex gap-2">
-
-                    <input
-                        id="amount"
-                        name="amount"
-                        type="text"
-                        inputmode="decimal"
-                        x-model="amount"
-                        @input="showBreakdown = false"
-                        required
-                        class="w-full"
-                        @error('amount') aria-invalid="true" @enderror
-                    >
-
-                    <button
-                        type="button"
-                        @click="amount = max.toFixed(2); showBreakdown = false"
-                        class="chart-select">
-
-                        {{ __('All') }}
-
-                    </button>
-
-                </div>
-
-                @error('amount')
-                    <p role="alert" class="mt-1 text-sm text-rose-300">
-                        {{ $message }}
-                    </p>
-                @enderror
-
-                <p x-show="!valid && amount !== ''"
-                   class="mt-1 text-sm text-rose-300">
-
-                    {{ __('Enter an amount between 0.01 and :max.', [
-                        'max' => number_format((float) $quote['available'], 2)
-                    ]) }}
-
+                <p class="text-sm text-mist-200">
+                    {{ __('Withdrawal amount') }}:
+                    <span class="font-bold text-white">{{ number_format((float) $quote['fixed'], 2) }} {{ $usdt }}</span>
                 </p>
 
-                {{-- First Button --}}
+                <p class="mt-1 text-xs text-mist-300">
+                    {{ __('Every withdrawal is exactly this amount. Half goes to the Club Fund.') }}
+                </p>
+
                 <button
                     type="button"
                     @click="showBreakdown = true"
                     :disabled="!valid"
                     class="gold-pill mt-4 disabled:cursor-not-allowed disabled:opacity-50">
 
-                    {{ __('Withdraw') }}
+                    {{ __('Withdraw') }} {{ number_format((float) $quote['fixed'], 2) }}
 
                 </button>
 

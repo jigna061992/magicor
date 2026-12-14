@@ -29,7 +29,13 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $data = $request->validated();
+        $request->user()->fill(['name' => $data['name'], 'email' => $data['email'] ?? null]);
+        // Not mass assignable (see User): phone, and the wallet address only while none is saved (it is permanent once set)
+        $request->user()->forceFill(['phone' => $data['phone'] ?? null]);
+        if ($request->user()->wallet_address === null && ($data['wallet_address'] ?? null) !== null) {
+            $request->user()->forceFill(['wallet_address' => $data['wallet_address']]);
+        }
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;

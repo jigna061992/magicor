@@ -15,7 +15,7 @@
             </button>
         </div>
     @else
-        <p class="mt-3 rounded-xl border border-white/20 bg-black/25 px-4 py-3 text-sm text-mist-200">{{ __('No wallet address saved for this account.') }}</p>
+        <p class="mt-3 rounded-xl border border-white/20 bg-black/25 px-4 py-3 text-sm text-mist-200">{{ __('No wallet address saved for this account.') }} @if (Route::has('profile.edit')) <a href="{{ route('profile.edit') }}#wallet_address" class="font-semibold text-gold-200 underline hover:text-white">{{ __('Add it in your profile') }}</a> @endif</p>
     @endif
     <p class="mt-2 text-xs text-mist-300">{{ __('Shown for information only. No real USDT is sent to this address (simulation only).') }}</p>
 </section>

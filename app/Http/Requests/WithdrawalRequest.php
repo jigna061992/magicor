@@ -16,6 +16,7 @@ class WithdrawalRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['amount' => ['required', 'decimal:0,2', 'gt:0', 'max:100000000']];
+        // No input: every withdrawal is the fixed amount (config magicor.withdrawal.amount)
+        return [];
     }
 }

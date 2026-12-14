@@ -97,15 +97,16 @@ class ReferralJoinTest extends TestCase
         foreach (range(1, 3) as $i) {
             $this->join($s, "S child {$i}");
         }
+        // Client 2026-12-08: the ID that moves is the one that filled the last position (S child 3), not S's own
         $recycled = $this->position($this->root, 0, 2);
-        $this->assertSame($s->id, $recycled->filled_by_user_id);
+        $this->assertSame($this->position($s, 0, 3)->filled_by_user_id, $recycled->filled_by_user_id);
         $this->assertSame(PlacementSource::SponsorRecycle, $recycled->source);
 
         // Q7: after S's Recycle 1 the ID goes to the root again.
         foreach (range(4, 6) as $i) {
             $this->join($s, "S child {$i}");
         }
-        $this->assertSame($s->id, $this->position($this->root, 0, 3)->filled_by_user_id);
+        $this->assertSame($this->position($s, 1, 3)->filled_by_user_id, $this->position($this->root, 0, 3)->filled_by_user_id);
         $this->assertSame(PlacementSource::SponsorRecycle, $this->position($this->root, 0, 3)->source);
 
         // S's Recycle 1, position 2 started Circle 2 automatically.
@@ -123,8 +124,9 @@ class ReferralJoinTest extends TestCase
         $this->assertSame("ID goes to Sponsor 1's board (direct sponsor)", $r2p2->outcome);
         $this->assertNull($r2p2->amount);
 
-        $placed = CirclePosition::where('filled_by_user_id', $s->id)->where('source', PlacementSource::SponsorLevel->value)->firstOrFail();
-        $this->assertSame($this->root->id, $placed->membership->user_id);
+        // Client 2026-12-08: the ID that filled the position moves to Sponsor 1 of the board owner
+        $placed = $r2p2->landedAt;
+        $this->assertSame([PlacementSource::SponsorLevel, $r2p2->filled_by_user_id, $this->root->id], [$placed->source, $placed->filled_by_user_id, $placed->membership->user_id]);
     }
 
     public function test_missing_sponsor_level_credits_the_platform_account_and_places_no_id(): void
@@ -166,8 +168,9 @@ class ReferralJoinTest extends TestCase
         $this->assertSame([], $resolver->isDownlineOf($second));
 
         $this->assertSame("ID goes to Downline 1's board (first member under you)", $this->position($s, 3, 2)->outcome);
-        $placed = CirclePosition::where('filled_by_user_id', $s->id)->where('source', PlacementSource::DownlineLevel->value)->sole();
-        $this->assertSame($first->id, $placed->membership->user_id);
+        // Client 2026-12-08: the ID that filled the position moves; Downline 1 is counted from the board owner S
+        $placed = $this->position($s, 3, 2)->landedAt;
+        $this->assertSame([PlacementSource::DownlineLevel, $this->position($s, 3, 2)->filled_by_user_id, $first->id], [$placed->source, $placed->filled_by_user_id, $placed->membership->user_id]);
     }
 
     public function test_missing_downline_waits_as_rule_pending(): void

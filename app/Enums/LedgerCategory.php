@@ -32,6 +32,7 @@ enum LedgerCategory: string
     case WithdrawalClubShare = 'withdrawal_club_share';  // 50% of every withdrawn income goes to the Club Fund (client 2026-12-07)
     case Withdrawal = 'withdrawal';                      // 85% to the member: SIMULATION ONLY, nothing is sent
     case MagicTableRefund = 'magic_table_refund';        // a seat payment given back after a seat correction (client 2026-12-07); not income
+    case AdminFund = 'admin_fund';                       // demo funds from the admin to a member's Activation Fund (client 2026-12-14); not income
 
     public function label(): string
     {
@@ -62,6 +63,7 @@ enum LedgerCategory: string
             self::WithdrawalClubShare => 'Withdrawal: Club Fund 50%',
             self::Withdrawal => 'Withdrawal (demo)',
             self::MagicTableRefund => 'Magic Table seat refund',
+            self::AdminFund => 'Fund from admin (demo)',
         };
     }
 
@@ -75,7 +77,7 @@ enum LedgerCategory: string
             self::MagicTable, self::ActivationFund, self::CircleFifteenActivation, self::IncomeActivationShare => 'table',
             self::RulePending, self::CircleIncomeHeld => 'pending',
             self::CompanyAllocation, self::CompanyShare, self::IncomeCompanyFee => 'company',
-            self::DemoCredit, self::JoinEntry, self::WaitingPlaced, self::Withdrawal, self::MagicTableRefund => 'move',
+            self::DemoCredit, self::JoinEntry, self::WaitingPlaced, self::Withdrawal, self::MagicTableRefund, self::AdminFund => 'move',
         };
     }
 
@@ -101,7 +103,7 @@ enum LedgerCategory: string
      */
     public static function notIncome(): array
     {
-        return [self::DemoCredit, self::MagicTableRefund];
+        return [self::DemoCredit, self::MagicTableRefund, self::AdminFund];
     }
 
     public static function walletIncome(): array

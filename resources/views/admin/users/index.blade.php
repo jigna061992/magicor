@@ -15,7 +15,7 @@
             <span class="sr-only">{{ __('Search') }}</span>
             <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mist-300" />
             <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100"
-                   placeholder="{{ __('ID, name, email or code') }}"
+                   placeholder="{{ __('ID, name, email, phone or code') }}"
                    class="w-full rounded-lg border-white/20 pl-9 text-sm focus:border-brand-500 focus:ring-brand-500">
         </label>
 

@@ -38,7 +38,9 @@ class RootUserSeeder extends Seeder
         // Members join under the root, so the root needs a board first.
         $this->callSilent([CircleSeeder::class, CompanyAccountSeeder::class]);
 
-        DB::transaction(function (): void {
+        // Only on the first seed, when the root was just created: running the seeder again must never touch the
+        // existing members (their activation, join order and status stay as they are).
+        if ($root->wasRecentlyCreated) DB::transaction(function (): void {
             // Only the root is active for the initial demo state. Other normal accounts stay pending and inactive.
             User::where('role', 'user')->update([
                 'activation_status' => ActivationStatus::Pending->value,

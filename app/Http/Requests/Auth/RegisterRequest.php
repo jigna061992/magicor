@@ -24,6 +24,18 @@ class RegisterRequest extends FormRequest
                 $this->merge([$field => $change(trim($this->input($field)))]);
             }
         }
+
+        // Optional fields left empty are saved as "none" (client 2026-12-11)
+        foreach (['email', 'wallet_address'] as $field) {
+            if ($this->input($field) === '') {
+                $this->merge([$field => null]);
+            }
+        }
+
+        // Phone: spaces, dashes and brackets are only formatting
+        if (is_string($this->input('phone'))) {
+            $this->merge(['phone' => preg_replace('/[\s\-().]/', '', $this->input('phone'))]);
+        }
     }
 
     /**
@@ -33,11 +45,12 @@ class RegisterRequest extends FormRequest
     {
         return [
             'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_.]+$/', Rule::unique(User::class)],
-            'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
+            // Client 2026-12-11: email and wallet address optional, phone number required
+            'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique(User::class)],
+            'phone' => ['required', 'string', 'regex:/^\+?[0-9]{10,15}$/'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
-            // MetaMask (BEP-20) address. Only saved: no signature and no transaction (SIMULATION ONLY)
-            'wallet_address' => ['required', 'string', 'regex:/^0x[a-f0-9]{40}$/', Rule::unique(User::class)],
+            // MetaMask (BEP-20) address. Only saved: no signature and no transaction (SIMULATION ONLY). Can be added later in the profile. Several IDs may share one address.
+            'wallet_address' => ['nullable', 'string', 'regex:/^0x[a-f0-9]{40}$/'],
             'referral_code' => ['bail', 'required', 'string', 'max:32', function (string $attribute, mixed $value, Closure $fail) {
                 if (! app(ReferralCodeService::class)->findSponsor($value)) {
                     $fail(__(ReferralCodeService::INVALID));
@@ -56,8 +69,8 @@ class RegisterRequest extends FormRequest
             'username.unique' => __('This username is taken. Please choose another.'),
             'username.regex' => __('Use only letters, numbers, dots and underscores.'),
             'wallet_address.regex' => __('Enter a wallet address like 0x followed by 40 letters and numbers, or connect MetaMask.'),
-            'wallet_address.unique' => __('This wallet address is already registered.'),
             'referral_code.required' => __('A referral code is required to register.'),
+            'phone.regex' => __('Enter a phone number of 10 to 15 digits, for example 9876543210 or +919876543210.'),
         ];
     }
 
@@ -66,6 +79,6 @@ class RegisterRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['username' => __('username'), 'name' => __('full name'), 'email' => __('email address'), 'wallet_address' => __('wallet address')];
+        return ['username' => __('username'), 'email' => __('email address'), 'phone' => __('phone number'), 'wallet_address' => __('wallet address')];
     }
 }

@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\SalaryController as AdminSalaryController;
 use App\Http\Controllers\Admin\ValueBackBonusController as AdminValueBackBonusController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FundController as AdminFundController;
+use App\Http\Controllers\Admin\FundTransferController as AdminFundTransferController;
+use App\Http\Controllers\FundRequestController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\CircleActivityController;
@@ -68,6 +70,9 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::get('/activation-fund', [ActivationFundController::class, 'index'])->name('activation-fund.index');
             Route::get('/activation-fund/lookup', [ActivationFundController::class, 'lookup'])->middleware('throttle:30,1')->name('activation-fund.lookup');
             Route::post('/activation-fund', [ActivationFundController::class, 'store'])->middleware('throttle:10,1')->name('activation-fund.store');
+            // Demo fund from the admin into the member's Activation Fund (client 2026-12-14)
+            Route::get('/fund-request', [FundRequestController::class, 'index'])->name('fund-requests.index');
+            Route::post('/fund-request', [FundRequestController::class, 'store'])->middleware('throttle:10,1')->name('fund-requests.store');
             Route::get('/withdraw', [WithdrawalController::class, 'index'])->name('withdrawals.index');
             Route::post('/withdraw', [WithdrawalController::class, 'store'])->middleware('throttle:10,1')->name('withdrawals.store');
         });
@@ -101,6 +106,13 @@ Route::middleware(['auth', 'active', 'role:super_admin'])
             Route::get('/', 'index')->name('index');
             Route::post('/{payment}/approve', 'approve')->whereNumber('payment')->middleware('throttle:30,1')->name('approve');
             Route::post('/{payment}/reject', 'reject')->whereNumber('payment')->middleware('throttle:30,1')->name('reject');
+        });
+        // Demo funds to a member's Activation Fund: the admin gives one directly, or approves / rejects a member's request.
+        Route::controller(AdminFundTransferController::class)->prefix('fund-transfers')->name('fund-transfers.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'give')->middleware('throttle:30,1')->name('give');
+            Route::post('/{fund}/approve', 'approve')->whereNumber('fund')->middleware('throttle:30,1')->name('approve');
+            Route::post('/{fund}/reject', 'reject')->whereNumber('fund')->middleware('throttle:30,1')->name('reject');
         });
         Route::get('/company', CompanyAccountController::class)->name('company');
         Route::post('/company/share', [CompanyAccountController::class, 'moveShare'])->middleware('throttle:10,1')->name('company.share');
